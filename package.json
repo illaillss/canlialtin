@@ -1,19 +1,19 @@
 {
-  "name": "sahap-fiyat-ekrani",
-  "version": "1.0.0",
-  "description": "sahapkuyumcu.com fiyat ekranı verisini WebSocket'ten canlı çeken sunucu ve web arayüzü",
+  "name": "canlialtin",
+  "version": "2.0.0",
+  "description": "Cloudflare Workers + KV üzerinde canlı altın fiyat ekranı ve yönetim paneli",
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "node server.mjs",
-    "fetch": "node fetch-prices.mjs",
-    "build": "node scripts/build-vercel.mjs",
-    "vercel-build": "node scripts/build-vercel.mjs"
+    "dev": "wrangler dev",
+    "start": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "fetch": "node fetch-prices.mjs"
   },
   "engines": {
     "node": ">=22"
   },
-  "dependencies": {
-    "@vercel/blob": "^2.9.0"
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }

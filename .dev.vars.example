@@ -1,0 +1,6 @@
+# Yerel geliştirme için bu dosyayı .dev.vars olarak kopyalayın.
+# .dev.vars git'e eklenmez; gerçek değerleri buraya yazmayın.
+ADMIN_USER=degistirin
+ADMIN_PASSWORD=guclu-bir-sifre
+SESSION_SECRET=rastgele-uzun-bir-anahtar
+# UPSTREAM_URL=wss://sslsocket.aifanet.com/5.250.255.173/14002
