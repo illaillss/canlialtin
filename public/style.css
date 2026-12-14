@@ -1,0 +1,422 @@
+/* ------------------------------------------------------------------ */
+/* Şahap Kuyumcu fiyat ekranı – koyu tema                              */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --bg: #070708;
+  --surface: #101012;
+  --surface-2: #141417;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-soft: rgba(255, 255, 255, 0.045);
+  --gold: #c6a96f;
+  --gold-soft: #e7cf9c;
+  --gold-glow: rgba(198, 169, 111, 0.16);
+  --text: #f3f0e9;
+  --muted: #8f8b81;
+  --up: #58d68d;
+  --down: #f2777a;
+  --amber: #d9b55c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--text);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(1000px 480px at 50% -180px, rgba(198, 169, 111, 0.14), transparent 65%),
+    radial-gradient(800px 620px at 108% 12%, rgba(120, 84, 30, 0.1), transparent 60%),
+    radial-gradient(700px 520px at -12% 42%, rgba(70, 52, 22, 0.08), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(198, 169, 111, 0.3);
+  color: #fff;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0a0b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a2a2e;
+  border-radius: 6px;
+  border: 2px solid #0a0a0b;
+}
+
+/* ------------------------------------------------------------------ */
+/* Başlık                                                              */
+/* ------------------------------------------------------------------ */
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: 22px;
+  padding-right: 22px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+  padding-top: 34px;
+  padding-bottom: 8px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: "Roboto Slab", Georgia, serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #f4e2b8 0%, #c6a96f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--gold-soft);
+}
+
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  color: #cfcbc1;
+  letter-spacing: 0.02em;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 8px currentColor;
+}
+
+.dot.connected {
+  background: var(--up);
+}
+
+.dot.reconnecting {
+  background: var(--down);
+}
+
+.sub-sep {
+  font-size: 6px;
+  color: rgba(198, 169, 111, 0.45);
+}
+
+.date-text {
+  letter-spacing: 0.03em;
+}
+
+.top-right {
+  text-align: right;
+}
+
+.clock {
+  font-family: "Roboto Slab", Georgia, serif;
+  font-size: 32px;
+  color: var(--gold-soft);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 26px rgba(198, 169, 111, 0.22);
+}
+
+.updated {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Paneller                                                            */
+/* ------------------------------------------------------------------ */
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 22px;
+  align-items: start;
+  margin-top: 26px;
+  padding-bottom: 56px;
+}
+
+.panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #131315 0%, #0f0f11 100%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(198, 169, 111, 0.55), transparent);
+  opacity: 0.55;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 13px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: "Roboto Slab", Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--gold-soft);
+}
+
+.panel-head h2::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--gold-soft), rgba(198, 169, 111, 0.2));
+}
+
+.count {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  padding: 10px 20px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: #78746b;
+  text-align: right;
+  background: rgba(255, 255, 255, 0.012);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+thead th:first-child {
+  text-align: left;
+}
+
+tbody td {
+  padding: 12px 20px;
+  font-size: 13px;
+  text-align: right;
+  vertical-align: middle;
+  border-top: 1px solid var(--line-soft);
+  font-variant-numeric: tabular-nums;
+  transition: background 0.16s ease;
+}
+
+tbody tr:first-child td {
+  border-top: none;
+}
+
+tbody td.product {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+
+td.num {
+  color: #ded9cd;
+  font-size: 13.5px;
+}
+
+td.num.ask {
+  color: #f3efe4;
+  font-weight: 600;
+}
+
+tbody tr:hover td {
+  background: rgba(198, 169, 111, 0.035);
+}
+
+tr.flash-up td {
+  animation: flash-up 1.25s ease-out;
+}
+
+tr.flash-down td {
+  animation: flash-down 1.25s ease-out;
+}
+
+@keyframes flash-up {
+  from {
+    background: rgba(88, 214, 141, 0.1);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@keyframes flash-down {
+  from {
+    background: rgba(242, 119, 122, 0.1);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+.empty {
+  grid-column: 1 / -1;
+  padding: 70px 22px;
+  border: 1px dashed rgba(198, 169, 111, 0.25);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.015);
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Duyarlı tasarım                                                     */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 720px) {
+  .wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .topbar {
+    align-items: center;
+    padding-top: 24px;
+  }
+
+  .brand h1 {
+    font-size: 17px;
+    letter-spacing: 0.16em;
+  }
+
+  .clock {
+    font-size: 26px;
+  }
+
+  .panel-head,
+  thead th,
+  tbody td {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  tbody td.product {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 430px) {
+  .sub-sep,
+  .date-text {
+    display: none;
+  }
+
+  .panels {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-head {
+    padding: 13px 14px 11px;
+  }
+
+  thead th {
+    padding: 9px 10px;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+  }
+
+  tbody td {
+    padding: 11px 10px;
+    font-size: 12px;
+  }
+
+  tbody td.product {
+    font-size: 12px;
+  }
+
+  td.num {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tr.flash-up td,
+  tr.flash-down td {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Masaüstü görünümü: %135 ölçek                                       */
+/* ------------------------------------------------------------------ */
+
+@media (min-width: 1200px) {
+  body {
+    zoom: 1.35;
+    min-height: 74.074vh;
+  }
+}

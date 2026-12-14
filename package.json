@@ -1,0 +1,19 @@
+{
+  "name": "sahap-fiyat-ekrani",
+  "version": "1.0.0",
+  "description": "sahapkuyumcu.com fiyat ekranı verisini WebSocket'ten canlı çeken sunucu ve web arayüzü",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "fetch": "node fetch-prices.mjs",
+    "build": "node scripts/build-vercel.mjs",
+    "vercel-build": "node scripts/build-vercel.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}

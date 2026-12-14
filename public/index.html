@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070708" />
+    <title>Fiyat Ekranı | Canlı Altın Fiyatları</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Slab:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar wrap">
+      <div class="brand">
+        <div class="brand-text">
+          <h1 id="screenTitle">FİYAT EKRANI</h1>
+          <p class="sub">
+            <span class="status-chip">
+              <span class="dot" id="statusDot"></span>
+              <span id="statusText">Bağlanıyor…</span>
+            </span>
+            <span class="sub-sep" aria-hidden="true">◆</span>
+            <span id="dateText" class="date-text"></span>
+          </p>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <div class="clock" id="clock">--:--:--</div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div id="panels" class="panels" aria-live="polite">
+        <div class="empty">Fiyatlar yükleniyor…</div>
+      </div>
+    </main>
+
+    <script src="/feed.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

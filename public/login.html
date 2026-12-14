@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070708" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Yönetim Girişi | Fiyat Ekranı</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Slab:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/login.css" />
+  </head>
+  <body class="login-body">
+    <main class="login-shell">
+      <div class="login-brand">
+        <span class="login-kicker">ALTIN FİYATLARI</span>
+        <h1>FİYAT EKRANI</h1>
+      </div>
+
+      <section class="login-card" aria-labelledby="loginTitle">
+        <p class="login-eyebrow">YÖNETİM PANELİ</p>
+        <h2 id="loginTitle">Giriş Yap</h2>
+        <p class="login-sub">Devam etmek için kullanıcı adı ve şifrenizi girin.</p>
+
+        <form id="loginForm" class="login-form" autocomplete="on">
+          <label class="login-field">
+            <span>Kullanıcı adı</span>
+            <span class="login-input">
+              <input
+                id="username"
+                name="username"
+                type="text"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+              />
+            </span>
+          </label>
+
+          <label class="login-field">
+            <span>Şifre</span>
+            <span class="login-input">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                id="togglePassword"
+                class="toggle-password"
+                type="button"
+                aria-label="Şifreyi göster"
+              >
+                Göster
+              </button>
+            </span>
+          </label>
+
+          <p id="loginError" class="login-error" role="alert" aria-live="assertive" hidden></p>
+
+          <button id="loginSubmit" class="login-submit" type="submit">Giriş Yap</button>
+        </form>
+
+        <p class="login-note">Bu alan yalnızca yetkili kullanıcılar içindir.</p>
+      </section>
+
+      <a class="login-back" href="/">← Fiyat Ekranına dön</a>
+    </main>
+
+    <script src="/login.js"></script>
+  </body>
+</html>
