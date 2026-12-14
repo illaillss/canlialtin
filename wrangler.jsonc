@@ -3,6 +3,8 @@
   "name": "canlialtin",
   "main": "src/index.js",
   "compatibility_date": "2026-12-14",
+  "workers_dev": false,
+  "preview_urls": false,
 
   // Statik dosyalar: public/ klasörü.
   // run_worker_first: /admin ve API rotaları statik sunucudan önce Worker'a gelsin.
@@ -14,14 +16,18 @@
     "not_found_handling": "none"
   },
 
-  // Yayına almadan önce gerçek KV namespace kimliğini yazın:
-  //   npx wrangler kv namespace create AYARLAR_KV
-  // Buradaki 32 sıfır yalnızca yerel geliştirme içindir.
+  // Cloudflare hesabında oluşturulan AYARLAR_KV namespace'i.
   "kv_namespaces": [
     {
       "binding": "AYARLAR_KV",
-      "id": "00000000000000000000000000000000"
+      "id": "8baa199873a646e6bf1f7742e200d765"
     }
+  ],
+
+  // Özel alan adları (canlialtin.org Cloudflare hesabında aktif zone).
+  "routes": [
+    { "pattern": "canlialtin.org", "custom_domain": true },
+    { "pattern": "www.canlialtin.org", "custom_domain": true }
   ],
 
   "vars": {

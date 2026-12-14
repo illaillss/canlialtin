@@ -85,56 +85,61 @@ silebilirsiniz.
 
 ## Cloudflare'e dağıtım
 
-### 1. Cloudflare oturumu
+Proje Cloudflare Workers üzerinde yayındadır:
 
-```bash
-npx wrangler login
-```
+- **https://canlialtin.org**
+- **https://www.canlialtin.org**
 
-### 2. KV namespace oluşturma
+`wrangler.jsonc` içinde Worker adı, gerçek `AYARLAR_KV` namespace kimliği ve
+özel alan adları tanımlıdır. `workers_dev` ve önizleme URL'leri kapalıdır;
+site yalnızca özel alan adlarından sunulur.
 
-```bash
-npx wrangler kv namespace create AYARLAR_KV
-```
+### Güncelleme
 
-Komutun çıktısındaki `id` değerini `wrangler.jsonc` içindeki
-`kv_namespaces` bölümüne yazın:
-
-```jsonc
-"kv_namespaces": [
-  {
-    "binding": "AYARLAR_KV",
-    "id": "GERCEK_KV_NAMESPACE_ID"
-  }
-]
-```
-
-Depodaki `00000000000000000000000000000000` yalnızca yerel geliştirme
-içindir; bu değerle yayına almayın.
-
-### 3. Gizli değerler
-
-Üretim ortamında yönetim bilgilerini Worker secret olarak tanımlayın:
-
-```bash
-npx wrangler secret put ADMIN_USER
-npx wrangler secret put ADMIN_PASSWORD
-npx wrangler secret put SESSION_SECRET
-```
-
-Bu değerler `wrangler.jsonc` veya depoya yazılmaz. `SESSION_SECRET` için uzun
-ve rastgele bir değer kullanın.
-
-### 4. Yayına alma
+Kod değişikliğinden sonra:
 
 ```bash
 npm run deploy
 ```
 
-Wrangler, Worker'ı ve `public/` altındaki statik dosyaları yayınlar. Özel alan
-adını Cloudflare panelinden Worker'a bağlayabilirsiniz.
+Wrangler, Worker'ı ve `public/` altındaki statik dosyaları yayınlar.
 
-### 5. Ayarların ilk değerleri
+### Yeni bir Cloudflare hesabına taşıma
+
+1. Cloudflare oturumu açın:
+
+   ```bash
+   npx wrangler login
+   ```
+
+2. KV namespace oluşturun:
+
+   ```bash
+   npx wrangler kv namespace create AYARLAR_KV
+   ```
+
+   Çıktıdaki `id` değerini `wrangler.jsonc` içindeki `kv_namespaces`
+   bölümüne yazın.
+
+3. Yönetim secret'larını tanımlayın:
+
+   ```bash
+   npx wrangler secret put ADMIN_USER
+   npx wrangler secret put ADMIN_PASSWORD
+   npx wrangler secret put SESSION_SECRET
+   ```
+
+   Bu değerler `wrangler.jsonc` veya depoya yazılmaz. `SESSION_SECRET` için
+   uzun ve rastgele bir değer kullanın.
+
+4. `wrangler.jsonc` içindeki `routes` bölümünde alan adlarını kendi
+   zone'unuza göre güncelleyin ve yayına alın:
+
+   ```bash
+   npm run deploy
+   ```
+
+### Ayarların ilk değerleri
 
 KV boşken:
 
