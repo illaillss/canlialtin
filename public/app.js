@@ -12,6 +12,7 @@ const els = {
   whatsappAction: document.getElementById("whatsappAction"),
   instagramAction: document.getElementById("instagramAction"),
   xAction: document.getElementById("xAction"),
+  mapsAction: document.getElementById("mapsAction"),
 };
 
 const priceFmt = new Intl.NumberFormat("en-US", {
@@ -58,6 +59,7 @@ let snapshot = {
   phone: "",
   instagram: "",
   x: "",
+  maps: "",
   names: {},
   prices: [],
 };
@@ -219,6 +221,7 @@ function renderContactActions() {
   const phone = String(snapshot.phone || "").replace(/\D/g, "").slice(0, 15);
   const instagram = String(snapshot.instagram || "");
   const x = String(snapshot.x || "");
+  const maps = String(snapshot.maps || "");
 
   const hasCall = setContactAction(els.callAction, phone ? `tel:+${phone}` : "");
   const hasWhatsapp = setContactAction(
@@ -227,8 +230,15 @@ function renderContactActions() {
   );
   const hasInstagram = setContactAction(els.instagramAction, instagram);
   const hasX = setContactAction(els.xAction, x);
+  const hasMaps = setContactAction(els.mapsAction, maps);
 
-  els.contactActions.hidden = !(hasCall || hasWhatsapp || hasInstagram || hasX);
+  els.contactActions.hidden = !(
+    hasCall ||
+    hasWhatsapp ||
+    hasInstagram ||
+    hasX ||
+    hasMaps
+  );
 }
 
 // ---------------------------------------------------------------------------

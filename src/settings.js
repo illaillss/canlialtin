@@ -102,6 +102,72 @@ export function sanitizeX(input) {
   });
 }
 
+const MAPS_SEARCH_BASE = "https://www.google.com/maps/search/?api=1&query=";
+const MAPS_GOOGLE_HOSTS = [
+  "google.com",
+  "www.google.com",
+  "maps.google.com",
+  "google.com.tr",
+  "www.google.com.tr",
+  "maps.google.com.tr",
+];
+
+// Google Maps bağlantısını (veya düz adres metnini) güvenli, kanonik bir
+// harita bağlantısına dönüştürür. Düz adres Google Haritalar aramasına çevrilir.
+export function sanitizeMaps(input) {
+  if (typeof input !== "string") return "";
+
+  const raw = input
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, 1000);
+  if (!raw) return "";
+
+  const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(raw);
+  const looksLikeUrl =
+    hasScheme ||
+    raw.startsWith("//") ||
+    (!/\s/.test(raw) &&
+      /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:[/?#]|$)/i.test(raw));
+
+  if (!looksLikeUrl) {
+    const query = raw.slice(0, 300).replace(/\s+/g, " ").trim();
+    if (!query) return "";
+
+    const search = `${MAPS_SEARCH_BASE}${encodeURIComponent(query)}`;
+    return search.length <= 1000 ? search : "";
+  }
+
+  let url;
+  try {
+    const candidate = hasScheme ? raw : `https://${raw.replace(/^\/+/, "")}`;
+    url = new URL(candidate);
+  } catch {
+    return "";
+  }
+
+  if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+  if (url.username || url.password || url.port) return "";
+
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname.replace(/\/{2,}/g, "/");
+  const isMapsPath = path === "/maps" || path.startsWith("/maps/");
+
+  let allowed = false;
+  if (MAPS_GOOGLE_HOSTS.includes(host)) {
+    allowed = host.startsWith("maps.") || isMapsPath;
+  } else if (host === "maps.app.goo.gl") {
+    allowed = path !== "/";
+  } else if (host === "goo.gl" || host === "www.goo.gl") {
+    allowed = isMapsPath;
+  }
+
+  if (!allowed) return "";
+
+  const result = `https://${host}${path}${url.search}${url.hash}`;
+  return result.length <= 1000 ? result : "";
+}
+
 export function sanitizeSettings(input) {
   const source = input && typeof input === "object" ? input : {};
 
@@ -140,6 +206,7 @@ export function sanitizeSettings(input) {
     phone: sanitizePhone(source.phone),
     instagram: sanitizeInstagram(source.instagram),
     x: sanitizeX(source.x),
+    maps: sanitizeMaps(source.maps),
     hasBidOffset,
     hasAskOffset,
     margins: sanitizeMargins(source.margins),

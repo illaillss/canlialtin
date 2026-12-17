@@ -75,21 +75,16 @@ body {
 }
 
 .topbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "brand clock"
-    "actions actions";
-  align-items: start;
-  column-gap: 18px;
-  padding-top: 34px;
-  padding-bottom: 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 18px;
+  padding-bottom: 2px;
 }
 
 .brand {
-  grid-area: brand;
-  display: flex;
-  align-items: center;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -103,9 +98,11 @@ body {
   font-size: 22px;
   font-weight: 600;
   letter-spacing: 0.22em;
-  line-height: 1.25;
+  line-height: 1.2;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: linear-gradient(180deg, #f4e2b8 0%, #c6a96f 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -117,22 +114,32 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin: 7px 0 0;
+  gap: 8px;
+  margin: 5px 0 0;
   font-size: 11.5px;
+  line-height: 1.3;
   color: var(--muted);
 }
 
 .status-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 3px 10px 3px 8px;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 9px 2px 7px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--line);
   color: #cfcbc1;
   letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+#statusText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dot {
@@ -161,22 +168,22 @@ body {
 }
 
 .top-right {
-  grid-area: clock;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  justify-self: end;
   max-width: 100%;
   text-align: right;
 }
 
 .contact-actions {
-  grid-area: actions;
+  flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 14px;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: -3px;
 }
 
 .contact-actions[hidden] {
@@ -186,20 +193,15 @@ body {
 .contact-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 9px;
-  min-width: 215px;
-  max-width: 100%;
-  padding: 10px 16px;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  border-radius: 50%;
   line-height: 1;
-  text-transform: uppercase;
   text-decoration: none;
-  white-space: nowrap;
   transition:
     background 0.16s ease,
     border-color 0.16s ease,
@@ -212,13 +214,18 @@ body {
 }
 
 .contact-btn svg {
+  display: block;
   width: 15px;
   height: 15px;
   flex: 0 0 auto;
 }
 
 .contact-btn:hover {
-  transform: translateX(2px);
+  transform: translateY(-1px);
+}
+
+.contact-btn:active {
+  transform: translateY(0) scale(0.96);
 }
 
 .contact-btn:focus-visible {
@@ -274,12 +281,24 @@ body {
   color: #ffffff;
 }
 
+.contact-maps {
+  border-color: rgba(234, 67, 53, 0.45);
+  background: linear-gradient(180deg, rgba(234, 67, 53, 0.22), rgba(234, 67, 53, 0.08));
+  color: #ff9a8f;
+}
+
+.contact-maps:hover {
+  border-color: rgba(255, 138, 128, 0.78);
+  background: linear-gradient(180deg, rgba(234, 67, 53, 0.34), rgba(234, 67, 53, 0.14));
+  color: #ffc5bd;
+}
+
 .clock {
   font-family: "Roboto Slab", Georgia, serif;
-  font-size: 32px;
+  font-size: 31px;
   line-height: 1.1;
   color: var(--gold-soft);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 26px rgba(198, 169, 111, 0.2);
@@ -299,10 +318,10 @@ body {
 .panels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 22px;
+  gap: 16px 22px;
   align-items: start;
-  margin-top: 26px;
-  padding-bottom: 56px;
+  margin-top: 14px;
+  padding-bottom: 18px;
 }
 
 .panel {
@@ -330,7 +349,7 @@ body {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px 13px;
+  padding: 11px 20px 9px;
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -370,9 +389,10 @@ table {
 }
 
 thead th {
-  padding: 10px 20px;
+  padding: 7px 20px;
   font-size: 9.5px;
   font-weight: 600;
+  line-height: 1.25;
   letter-spacing: 0.18em;
   color: #78746b;
   text-align: right;
@@ -385,8 +405,9 @@ thead th:first-child {
 }
 
 tbody td {
-  padding: 12px 20px;
+  padding: 9px 20px;
   font-size: 13px;
+  line-height: 1.3;
   text-align: right;
   vertical-align: middle;
   border-top: 1px solid var(--line-soft);
@@ -468,35 +489,49 @@ tr.flash-down td {
   }
 
   .topbar {
-    column-gap: 12px;
-    padding-top: 22px;
+    gap: 10px;
+    padding-top: 14px;
   }
 
   .brand h1 {
     font-size: 17px;
-    letter-spacing: 0.15em;
+    letter-spacing: 0.12em;
+  }
+
+  .sub {
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 11px;
   }
 
   .clock {
-    font-size: 25px;
-    letter-spacing: 0.04em;
+    font-size: 24px;
+    letter-spacing: 0.03em;
   }
 
   .contact-actions {
-    gap: 7px;
-    margin-top: 12px;
+    gap: 5px;
+    margin-top: -2px;
   }
 
   .contact-btn {
-    min-width: 200px;
-    padding: 9px 13px;
-    font-size: 10px;
-    letter-spacing: 0.06em;
+    width: 28px;
+    height: 28px;
   }
 
   .contact-btn svg {
-    width: 14px;
-    height: 14px;
+    width: 13.5px;
+    height: 13.5px;
+  }
+
+  .panels {
+    gap: 12px;
+    margin-top: 10px;
+    padding-bottom: 14px;
+  }
+
+  .panel-head {
+    padding: 10px 14px 8px;
   }
 
   .panel-head,
@@ -506,30 +541,41 @@ tr.flash-down td {
     padding-right: 14px;
   }
 
+  thead th {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  tbody td {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    font-size: 12.5px;
+  }
+
   tbody td.product {
     font-size: 12.5px;
   }
+
+  td.num {
+    font-size: 13px;
+  }
 }
 
-@media (max-width: 430px) {
+@media (max-width: 560px) {
   .sub-sep,
   .date-text {
     display: none;
   }
+}
 
+@media (max-width: 480px) {
   .topbar {
-    column-gap: 10px;
-    padding-top: 18px;
+    gap: 8px;
   }
 
   .brand h1 {
-    font-size: 15px;
-    letter-spacing: 0.1em;
-  }
-
-  .sub {
-    gap: 7px;
-    font-size: 11px;
+    font-size: 15.5px;
+    letter-spacing: 0.09em;
   }
 
   .clock {
@@ -538,34 +584,97 @@ tr.flash-down td {
   }
 
   .contact-actions {
-    gap: 7px;
-    margin-top: 11px;
+    gap: 4px;
   }
 
   .contact-btn {
-    min-width: 205px;
-    padding: 8px 12px;
-    font-size: 9.5px;
-    letter-spacing: 0.04em;
+    width: 26px;
+    height: 26px;
+  }
+
+  .contact-btn svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+@media (max-width: 430px) {
+  .wrap {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .topbar {
+    gap: 6px;
+    padding-top: 12px;
+  }
+
+  .brand h1 {
+    font-size: 14.5px;
+    letter-spacing: 0.075em;
+  }
+
+  .sub {
+    gap: 5px;
+    margin-top: 3px;
+    font-size: 10.5px;
+  }
+
+  .status-chip {
+    gap: 5px;
+    padding: 2px 8px 2px 6px;
+  }
+
+  .clock {
+    font-size: 21px;
+    letter-spacing: 0.01em;
+  }
+
+  .contact-actions {
+    gap: 4px;
+    margin-top: -2px;
+  }
+
+  .contact-btn {
+    width: 25px;
+    height: 25px;
+  }
+
+  .contact-btn svg {
+    width: 12.5px;
+    height: 12.5px;
   }
 
   .panels {
     grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 8px;
+    padding-bottom: 10px;
+  }
+
+  .panel {
+    border-radius: 16px;
   }
 
   .panel-head {
-    padding: 13px 14px 11px;
+    padding: 8px 12px 7px;
+  }
+
+  .panel-head h2 {
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
   }
 
   thead th {
-    padding: 9px 10px;
-    font-size: 9px;
+    padding: 6px 10px;
+    font-size: 8.5px;
     letter-spacing: 0.12em;
   }
 
   tbody td {
-    padding: 11px 10px;
+    padding: 8px 10px;
     font-size: 12px;
+    line-height: 1.25;
   }
 
   tbody td.product {
@@ -573,7 +682,43 @@ tr.flash-down td {
   }
 
   td.num {
-    font-size: 12px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 380px) {
+  .wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .topbar {
+    gap: 5px;
+    padding-top: 11px;
+  }
+
+  .brand h1 {
+    font-size: 13.5px;
+    letter-spacing: 0.06em;
+  }
+
+  .clock {
+    font-size: 20px;
+  }
+
+  .contact-actions {
+    gap: 3px;
+    margin-top: -2px;
+  }
+
+  .contact-btn {
+    width: 23px;
+    height: 23px;
+  }
+
+  .contact-btn svg {
+    width: 12px;
+    height: 12px;
   }
 }
 
@@ -582,15 +727,19 @@ tr.flash-down td {
   tr.flash-down td {
     animation: none;
   }
+
+  .contact-btn {
+    transition: none;
+  }
 }
 
 /* ------------------------------------------------------------------ */
-/* Masaüstü görünümü: %135 ölçek                                       */
+/* Masaüstü görünümü: %150 ölçek                                       */
 /* ------------------------------------------------------------------ */
 
 @media (min-width: 1200px) {
   body {
-    zoom: 1.35;
-    min-height: 74.074vh;
+    zoom: 1.5;
+    min-height: 66.6667vh;
   }
 }

@@ -27,22 +27,29 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
 
 - Canlı altın fiyatları; değişen satırlar yeşil/kırmızı vurgulanır.
 - Koyu (siyaha yakın) tema, altın rengi vurgular ve mobil uyumlu düzen.
-- Üst çubukta ekran başlığı solda, saat sağ üstte; iletişim butonları
-  soldan başlayarak alt alta sıralanır. Hiç buton yoksa üst çubuk sade kalır.
-- Yönetim panelinden ekran başlığı, telefon/WhatsApp numarası, Instagram ve
-  X adresleri ile ürün adları düzenlenebilir.
-- Telefon numarası kaydedildiğinde ana ekranda **Arama Yap** ve
-  **WhatsApp'tan İletişime Geç** butonları görünür; numara boşsa bu iki
-  buton gizlenir.
+- Üst çubukta ekran başlığı solda, saat sağda; küçük yuvarlak iletişim
+  ikonları (arama, WhatsApp, Instagram, X, Haritalar) başlık ile saat
+  arasında tek sıra halinde yatay olarak durur. Hiç buton yoksa üst çubuk
+  sade kalır.
+- Yönetim panelinden ekran başlığı, telefon/WhatsApp numarası, Instagram, X
+  ve harita adresleri ile ürün adları düzenlenebilir.
+- Telefon numarası kaydedildiğinde ana ekranda yalnızca ikonlardan oluşan
+  arama ve WhatsApp butonları görünür; numara boşsa bu iki buton gizlenir.
 - Instagram / X adresi kaydedildiğinde ana ekranda gerçek SVG ikonlu
-  **Instagram** ve **X** butonları görünür; hangisi boşsa yalnızca o buton
-  gizlenir, hiçbiri yoksa iletişim alanı tamamen kaybolur.
+  Instagram ve X butonları görünür; hangisi boşsa yalnızca o buton
+  gizlenir.
+- Haritalar alanına işletme adresi veya Google Maps bağlantısı
+  kaydedildiğinde konum ikonlu Haritalar butonu görünür. Düz adres Google
+  Haritalar aramasına dönüştürülür. Hiçbir iletişim alanı dolu değilse buton
+  grubu tamamen kaybolur.
+- Üst çubuk, paneller ve satır aralıkları kompakt tutulur; mobilde ve
+  masaüstünde sayfa gereksiz aşağı sarkmaz.
 - Has altın için alış/satış ofseti; ürün bazında alıştan düşülecek ve satışa
   eklenecek TL kâr oranları.
 - **Kaydet** butonuyla anında güncelleme: aynı tarayıcıdaki sekmeler
   `BroadcastChannel`, diğer cihazlar en geç 1 saniye içinde güncellenir.
 - `/api/prices` JSON ve `/api/prices.csv` Excel uyumlu CSV çıktısı.
-- Masaüstünde (1200 px ve üzeri) ekran ve panel %135 ölçekle gösterilir.
+- Masaüstünde (1200 px ve üzeri) ekran ve panel %150 ölçekle gösterilir.
 - Fiyat ekranında ticker, `%` / `DEĞİŞİM` sütunu ve “Son güncelleme” yazısı
   gösterilmez.
 - Fiyat akışı `/ws` aktarımı üzerinden gizli bağlantıyla alınır: upstream
@@ -195,6 +202,7 @@ JSON örneği:
   "phone": "",
   "instagram": "",
   "x": "",
+  "maps": "",
   "names": {},
   "lastUpdate": "2026-12-14T18:35:36.000Z",
   "prices": [
@@ -225,18 +233,24 @@ Giriş yaptıktan sonra:
   butonuna basıldığında ana ekrana ve tarayıcı sekmesine anında yansır.
 - **Telefon / WhatsApp numarası** alanına ülke koduyla bir numara girin
   (ör. `905551112233`). Kaydettiğinizde ana ekranda gerçek telefon ve
-  WhatsApp ikonlu **Arama Yap** (`tel:+...`) ve **WhatsApp'tan İletişime Geç**
-  (`https://wa.me/...`) butonları görünür. Alanı boş bırakırsanız bu iki
-  buton gizlenir. Yerel formattaki `05...` numaralar otomatik olarak `90...`
-  şeklinde saklanır.
+  WhatsApp ikonlu küçük yuvarlak butonlar (`tel:+...` ve `https://wa.me/...`)
+  görünür. Alanı boş bırakırsanız bu iki buton gizlenir. Yerel formattaki
+  `05...` numaralar otomatik olarak `90...` şeklinde saklanır.
 - **Instagram adresi** ve **X (Twitter) adresi** alanlarına `@kullaniciadi`,
   düz kullanıcı adı veya profil bağlantısı (`https://instagram.com/...`,
   `https://x.com/...`, `https://twitter.com/...`) girebilirsiniz. Adresler
   kanonik biçime (`https://www.instagram.com/...`, `https://x.com/...`)
   dönüştürülerek saklanır. Kaydedildiğinde ana ekranda gerçek SVG ikonlu
-  **Instagram** ve **X** butonları görünür. Bir alan boşsa yalnızca o buton,
-  tüm alanlar boşsa iletişim butonları bölümü tamamen gizlenir. Geçersiz veya
-  farklı siteye ait adresler kaydedilmez.
+  Instagram ve X butonları görünür. Bir alan boşsa yalnızca o buton gizlenir.
+  Geçersiz veya farklı siteye ait adresler kaydedilmez.
+- **Haritalar adresi** alanına işletme adresini düz metin olarak (ör.
+  `Kuruköprü Mahallesi Sefa Özler Caddesi No: 4/A Seyhan / Adana`) veya bir
+  Google Maps bağlantısı (`https://www.google.com/maps/...`,
+  `https://maps.google.com/...`, `https://maps.app.goo.gl/...`,
+  `https://goo.gl/maps/...`, `https://google.com.tr/maps/...`) yapıştırabilirsiniz.
+  Düz adres `https://www.google.com/maps/search/?api=1&query=...` aramasına
+  dönüştürülür; Google Maps dışındaki adresler reddedilir. Kaydedildiğinde ana
+  ekranda konum ikonlu Haritalar butonu görünür; alan boşsa bu buton gizlenir.
 - Her ürünün altındaki **Ürün başlığı** alanından o ürün için özel bir ad
   girebilirsiniz. Alanı boş bırakırsanız varsayılan Türkçe ad kullanılır.
 - **Has altın (GAU/TRY)** için alış ve satış fiyatı ayarlarını ayrı ayrı
@@ -252,7 +266,7 @@ Giriş yaptıktan sonra:
   ile yapılır; farklı bölgelerdeki ekranlara yansıma en geç yaklaşık 30
   saniyeyi bulabilir. Yönetim paneli ekranındaki **Kaydet** sonrası aynı
   konumdaki isteklerde değişiklik hemen görülür.
-- Masaüstünde (1200 px ve üzeri genişlik) ana ekran ve yönetim paneli %135
+- Masaüstünde (1200 px ve üzeri genişlik) ana ekran ve yönetim paneli %150
   ölçekle gösterilir.
 
 Hesaplama sırası:
@@ -268,7 +282,7 @@ fiyatları `rawBid`/`rawAsk` alanlarında döner.
 
 | Anahtar | İçerik |
 | --- | --- |
-| `ayarlar` | Başlık, `phone`, `instagram`, `x`, has ofsetleri, ürün adları ve `margins` |
+| `ayarlar` | Başlık, `phone`, `instagram`, `x`, `maps`, has ofsetleri, ürün adları ve `margins` |
 | `kar-oranlari` | Ürün bazında `bidTL` / `askTL` kâr oranları |
 | `login-failures/<sha256>` | Giriş denemesi sayacı (15 dakika TTL) |
 
@@ -339,8 +353,8 @@ doğrudan açılır. Ondalık ayracı virgüldür.
    şeklindedir; yüzde değeri arayüzde gösterilmez, yalnızca satır
    vurgusunda kullanılır.
 2. `feed.js` her saniye `/api/settings` çağırır; başlık, iletişim/sosyal
-   medya adresleri, ürün adları, has ofsetleri ve TL kârları fiyatlara ve
-   üst çubuktaki butonlara uygulanır.
+   medya/harita adresleri, ürün adları, has ofsetleri ve TL kârları fiyatlara
+   ve üst çubuktaki ikon butonlara uygulanır.
 3. Worker, `/api/prices` ve CSV isteklerinde upstream WebSocket'e kısa süreli
    bir bağlantı açar; sonuç 2 saniye önbelleklenir.
 4. `/admin` ve `/api/admin/config` oturum çereziyle korunur; giriş

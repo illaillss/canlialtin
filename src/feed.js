@@ -196,6 +196,7 @@ export function buildSnapshot(rawPrices, settings) {
     phone: settings.phone || "",
     instagram: settings.instagram || "",
     x: settings.x || "",
+    maps: settings.maps || "",
     names: settings.names,
     lastUpdate: list.length ? new Date().toISOString() : null,
     prices: applySettings(list, settings),

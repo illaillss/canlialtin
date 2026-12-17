@@ -18,6 +18,7 @@ const els = {
   contactPhone: document.getElementById("contactPhone"),
   contactInstagram: document.getElementById("contactInstagram"),
   contactX: document.getElementById("contactX"),
+  contactMaps: document.getElementById("contactMaps"),
   logout: document.getElementById("logout"),
   panels: document.getElementById("adminPanels"),
 };
@@ -65,6 +66,7 @@ let settings = {
   phone: "",
   instagram: "",
   x: "",
+  maps: "",
   hasBidOffset: 0,
   hasAskOffset: 0,
   margins: {},
@@ -108,6 +110,7 @@ function copySettings(value) {
     phone: value.phone || "",
     instagram: value.instagram || "",
     x: value.x || "",
+    maps: value.maps || "",
     hasBidOffset: Number(value.hasBidOffset) || 0,
     hasAskOffset: Number(value.hasAskOffset) || 0,
     margins: JSON.parse(JSON.stringify(value.margins || {})),
@@ -157,6 +160,7 @@ function applyServerSettings(data) {
     phone: data.phone || "",
     instagram: data.instagram || "",
     x: data.x || "",
+    maps: data.maps || "",
     hasBidOffset: Number(data.hasBidOffset ?? data.hasOffset) || 0,
     hasAskOffset: Number(data.hasAskOffset ?? data.hasOffset) || 0,
     margins: data.margins || {},
@@ -442,6 +446,9 @@ function syncInputsFromSettings() {
   if (active !== els.contactX) {
     els.contactX.value = settings.x || "";
   }
+  if (active !== els.contactMaps) {
+    els.contactMaps.value = settings.maps || "";
+  }
   if (active !== els.hasBidOffset) {
     els.hasBidOffset.value = amountValue(settings.hasBidOffset);
   }
@@ -516,6 +523,7 @@ async function saveSettings() {
     phone: settings.phone || "",
     instagram: settings.instagram || "",
     x: settings.x || "",
+    maps: settings.maps || "",
     hasBidOffset: settings.hasBidOffset,
     hasAskOffset: settings.hasAskOffset,
     margins: cleanMargins(),
@@ -614,6 +622,11 @@ els.contactInstagram.addEventListener("input", () => {
 
 els.contactX.addEventListener("input", () => {
   settings.x = els.contactX.value;
+  markDirty();
+});
+
+els.contactMaps.addEventListener("input", () => {
+  settings.maps = els.contactMaps.value;
   markDirty();
 });
 
