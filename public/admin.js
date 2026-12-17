@@ -15,10 +15,7 @@ const els = {
   hasNewBid: document.getElementById("hasNewBid"),
   hasNewAsk: document.getElementById("hasNewAsk"),
   hasReset: document.getElementById("hasReset"),
-  bulkBid: document.getElementById("bulkBid"),
-  bulkAsk: document.getElementById("bulkAsk"),
-  applyAll: document.getElementById("applyAll"),
-  resetAll: document.getElementById("resetAll"),
+  contactPhone: document.getElementById("contactPhone"),
   logout: document.getElementById("logout"),
   panels: document.getElementById("adminPanels"),
 };
@@ -63,6 +60,7 @@ let snapshot = { status: "connecting", title: "FİYAT EKRANI", lastUpdate: null,
 let prices = [];
 let settings = {
   title: "FİYAT EKRANI",
+  phone: "",
   hasBidOffset: 0,
   hasAskOffset: 0,
   margins: {},
@@ -103,6 +101,7 @@ function productName(code) {
 function copySettings(value) {
   return {
     title: value.title,
+    phone: value.phone || "",
     hasBidOffset: Number(value.hasBidOffset) || 0,
     hasAskOffset: Number(value.hasAskOffset) || 0,
     margins: JSON.parse(JSON.stringify(value.margins || {})),
@@ -149,6 +148,7 @@ function applyServerSettings(data) {
   if (!data) return;
   settings = {
     title: data.title || "FİYAT EKRANI",
+    phone: data.phone || "",
     hasBidOffset: Number(data.hasBidOffset ?? data.hasOffset) || 0,
     hasAskOffset: Number(data.hasAskOffset ?? data.hasOffset) || 0,
     margins: data.margins || {},
@@ -425,6 +425,9 @@ function syncInputsFromSettings() {
   if (active !== els.screenTitle) {
     els.screenTitle.value = settings.title;
   }
+  if (active !== els.contactPhone) {
+    els.contactPhone.value = settings.phone || "";
+  }
   if (active !== els.hasBidOffset) {
     els.hasBidOffset.value = amountValue(settings.hasBidOffset);
   }
@@ -496,6 +499,7 @@ async function saveSettings() {
     : copySettings(SahapFeed.getSettings());
   const payload = {
     title: settings.title,
+    phone: settings.phone || "",
     hasBidOffset: settings.hasBidOffset,
     hasAskOffset: settings.hasAskOffset,
     margins: cleanMargins(),
@@ -582,6 +586,11 @@ els.screenTitle.addEventListener("input", () => {
   markDirty();
 });
 
+els.contactPhone.addEventListener("input", () => {
+  settings.phone = els.contactPhone.value;
+  markDirty();
+});
+
 // ---------------------------------------------------------------------------
 // Has alış / satış ayarı
 // ---------------------------------------------------------------------------
@@ -624,34 +633,6 @@ for (const button of document.querySelectorAll(".step[data-has-side]")) {
 els.hasReset.addEventListener("click", () => {
   setHasOffset("bid", 0);
   setHasOffset("ask", 0);
-});
-
-// ---------------------------------------------------------------------------
-// Toplu kâr
-// ---------------------------------------------------------------------------
-
-els.applyAll.addEventListener("click", () => {
-  if (els.bulkBid.value.trim() === "" && els.bulkAsk.value.trim() === "") return;
-
-  const bidTL = parseAmount(els.bulkBid.value || 0);
-  const askTL = parseAmount(els.bulkAsk.value || 0);
-
-  for (const p of prices) {
-    settings.margins[p.code] = { bidTL, askTL };
-  }
-
-  syncInputsFromSettings();
-  for (const code of refs.keys()) updateRow(code);
-  markDirty();
-});
-
-els.resetAll.addEventListener("click", () => {
-  settings.margins = {};
-  els.bulkBid.value = "";
-  els.bulkAsk.value = "";
-  syncInputsFromSettings();
-  for (const code of refs.keys()) updateRow(code);
-  markDirty();
 });
 
 // ---------------------------------------------------------------------------

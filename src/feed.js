@@ -1,6 +1,6 @@
 // Sunucu tarafında tek seferlik fiyat anlık görüntüsü.
-// Canlı ekran doğrudan upstream WebSocket'ine bağlanır; bu modül yalnızca
-// /api/prices ve CSV gibi istek-başına uç noktalar için kullanılır.
+// Canlı ekran /ws aktarımı üzerinden upstream WebSocket'ine bağlanır; bu
+// modül /ws aktarımı, /api/prices ve CSV gibi uç noktalar için kullanılır.
 
 import { applySettings } from "./settings.js";
 
@@ -193,6 +193,7 @@ export function buildSnapshot(rawPrices, settings) {
   return {
     status: list.length ? "connected" : "reconnecting",
     title: settings.title,
+    phone: settings.phone || "",
     names: settings.names,
     lastUpdate: list.length ? new Date().toISOString() : null,
     prices: applySettings(list, settings),

@@ -27,7 +27,7 @@
               <span id="statusText">Bağlanıyor…</span>
             </span>
             <span class="sub-sep" aria-hidden="true">◆</span>
-            <span>Başlık, ürün adları, has alış/satış ve TL bazlı kâr ayarları</span>
+            <span>Başlık, iletişim numarası, ürün adları, has alış/satış ve TL bazlı kâr ayarları</span>
           </p>
         </div>
       </div>
@@ -64,6 +64,25 @@
                 autocomplete="off"
                 spellcheck="false"
               />
+            </span>
+          </label>
+
+          <label class="field phone-field">
+            <span>Telefon / WhatsApp numarası</span>
+            <span class="text-input">
+              <input
+                id="contactPhone"
+                type="tel"
+                maxlength="20"
+                inputmode="tel"
+                placeholder="905551112233"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </span>
+            <span class="field-hint">
+              Ülke koduyla girin (ör. 905551112233). Boş bırakılırsa ana
+              ekranda arama ve WhatsApp butonları görünmez.
             </span>
           </label>
 
@@ -199,36 +218,6 @@
           </div>
         </div>
 
-      </section>
-
-      <section class="bulk-card">
-        <div class="bulk-head">
-          <h2>TOPLU KÂR (TL)</h2>
-          <p>
-            Tüm ürünlerde alış fiyatından girilen tutarı düş, satış fiyatına girilen tutarı ekle.
-          </p>
-        </div>
-
-        <div class="bulk-fields">
-          <label class="field">
-            <span>Alış düşür (TL)</span>
-            <span class="pct">
-              <input id="bulkBid" type="number" min="0" step="1" inputmode="decimal" placeholder="0" />
-              <i>₺</i>
-            </span>
-          </label>
-
-          <label class="field">
-            <span>Satış yükselt (TL)</span>
-            <span class="pct">
-              <input id="bulkAsk" type="number" min="0" step="1" inputmode="decimal" placeholder="0" />
-              <i>₺</i>
-            </span>
-          </label>
-
-          <button id="applyAll" class="btn primary" type="button">Tümüne Uygula</button>
-          <button id="resetAll" class="btn ghost" type="button">Sıfırla</button>
-        </div>
       </section>
 
       <div id="adminPanels" class="admin-panels">

@@ -37,6 +37,20 @@ export function sanitizeMargins(input) {
   return margins;
 }
 
+export function sanitizePhone(input) {
+  if (typeof input !== "string") return "";
+
+  let digits = input.replace(/\D/g, "");
+  if (!digits) return "";
+
+  // Türkiye yerel formatı: 05xxxxxxxxx -> 905xxxxxxxxx
+  if (digits.length === 11 && digits.startsWith("0")) {
+    digits = "90" + digits.slice(1);
+  }
+
+  return digits.slice(0, 15);
+}
+
 export function sanitizeSettings(input) {
   const source = input && typeof input === "object" ? input : {};
 
@@ -72,6 +86,7 @@ export function sanitizeSettings(input) {
 
   return {
     title,
+    phone: sanitizePhone(source.phone),
     hasBidOffset,
     hasAskOffset,
     margins: sanitizeMargins(source.margins),
@@ -126,7 +141,12 @@ function kv(env) {
 
 export async function readSettings(env) {
   try {
-    const stored = await kv(env).get(SETTINGS_KEY, { type: "json" });
+    // KV önbelleğini en aza indir; ayar değişiklikleri diğer bölgelerde
+    // en geç 30 saniye içinde görünür.
+    const stored = await kv(env).get(SETTINGS_KEY, {
+      type: "json",
+      cacheTtl: 30,
+    });
 
     if (stored && typeof stored === "object" && !Array.isArray(stored)) {
       return sanitizeSettings(stored);
@@ -159,7 +179,10 @@ export async function writeSettings(env, input) {
 
 export async function readRates(env) {
   try {
-    const stored = await kv(env).get(RATES_KEY, { type: "json" });
+    const stored = await kv(env).get(RATES_KEY, {
+      type: "json",
+      cacheTtl: 30,
+    });
 
     if (stored && typeof stored === "object" && !Array.isArray(stored)) {
       return sanitizeMargins(stored);

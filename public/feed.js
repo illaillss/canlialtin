@@ -1,14 +1,18 @@
 /* Ortak canlı fiyat istemcisi.
- * Tarayıcı doğrudan upstream WebSocket akışına bağlanır; ekran ve yönetim
- * paneli aynı anlık görüntüyü kullanır. Ayarlar /api/settings'ten okunur.
+ * Tarayıcı kendi Worker'ındaki /ws WebSocket aktarımına bağlanır; Worker
+ * upstream akışına kendi adına bağlanır. Ekran ve yönetim paneli aynı anlık
+ * görüntüyü kullanır. Ayarlar /api/settings'ten okunur.
  */
 
 (function () {
   "use strict";
 
+  // Tarayıcı doğrudan upstream sunucuya değil, kendi Worker'ımızdaki /ws
+  // aktarımına bağlanır; upstream sunucu ziyaretçinin IP'sini ve Origin'ini
+  // görmez.
   const UPSTREAM =
     window.SAHAP_UPSTREAM_URL ||
-    "wss://sslsocket.aifanet.com/5.250.255.173/14002";
+    `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws`;
 
   const HAS_CODE = "GAUTRY";
   const SETTINGS_CHANNEL = "sahap-settings-v1";
@@ -16,6 +20,7 @@
 
   const fallbackSettings = {
     title: "FİYAT EKRANI",
+    phone: "",
     hasBidOffset: 0,
     hasAskOffset: 0,
     margins: {},
@@ -43,6 +48,13 @@
     const title =
       titleRaw.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 40) ||
       "FİYAT EKRANI";
+
+    let phoneDigits =
+      typeof source.phone === "string" ? source.phone.replace(/\D/g, "") : "";
+    if (phoneDigits.length === 11 && phoneDigits.startsWith("0")) {
+      phoneDigits = "90" + phoneDigits.slice(1);
+    }
+    const phone = phoneDigits.slice(0, 15);
 
     const legacy = Number(source.hasOffset) || 0;
     const hasBidOffset =
@@ -76,7 +88,7 @@
       }
     }
 
-    return { title, hasBidOffset, hasAskOffset, margins, names };
+    return { title, phone, hasBidOffset, hasAskOffset, margins, names };
   }
 
   function applySettings(list) {
@@ -118,6 +130,7 @@
     return {
       status,
       title: settings.title,
+      phone: settings.phone,
       names: settings.names,
       lastUpdate,
       prices: applySettings(rawPrices),

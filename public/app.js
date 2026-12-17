@@ -7,6 +7,9 @@ const els = {
   clock: document.getElementById("clock"),
   screenTitle: document.getElementById("screenTitle"),
   panels: document.getElementById("panels"),
+  contactActions: document.getElementById("contactActions"),
+  callAction: document.getElementById("callAction"),
+  whatsappAction: document.getElementById("whatsappAction"),
 };
 
 const priceFmt = new Intl.NumberFormat("en-US", {
@@ -47,7 +50,13 @@ const PRODUCT_NAMES = {
   "100GR24K": { name: "100 Gram 24 Ayar", short: "100GR 24" },
 };
 
-let snapshot = { status: "connecting", title: "FİYAT EKRANI", names: {}, prices: [] };
+let snapshot = {
+  status: "connecting",
+  title: "FİYAT EKRANI",
+  phone: "",
+  names: {},
+  prices: [],
+};
 let lastDateLabel = "";
 let currentTitle = "";
 
@@ -183,12 +192,34 @@ function renderTitle() {
 }
 
 // ---------------------------------------------------------------------------
+// İletişim butonları (telefon numarası ayarlıysa)
+// ---------------------------------------------------------------------------
+
+function renderContactActions() {
+  if (!els.contactActions || !els.callAction || !els.whatsappAction) return;
+
+  const phone = String(snapshot.phone || "").replace(/\D/g, "").slice(0, 15);
+
+  if (!phone) {
+    els.contactActions.hidden = true;
+    els.callAction.removeAttribute("href");
+    els.whatsappAction.removeAttribute("href");
+    return;
+  }
+
+  els.callAction.href = `tel:+${phone}`;
+  els.whatsappAction.href = `https://wa.me/${phone}`;
+  els.contactActions.hidden = false;
+}
+
+// ---------------------------------------------------------------------------
 // Genel render
 // ---------------------------------------------------------------------------
 
 function render() {
   renderTitle();
   renderStatus();
+  renderContactActions();
   renderPanels();
 }
 

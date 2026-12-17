@@ -19,14 +19,19 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
   karşılanır.
 - Ekran ayarları ve kâr oranları **Workers KV** (`env.AYARLAR_KV`) üzerinde
   saklanır.
-- Fiyat ekranı tarayıcıda doğrudan upstream WebSocket akışına bağlanır; Worker
-  sürekli açık bir bağlantı tutmak zorunda değildir.
+- Tarayıcı, Worker üzerindeki `/ws` WebSocket aktarımına bağlanır. Worker
+  upstream bağlantısını kendi adına açarak ziyaretçilerin IP'sini, Origin'ini
+  ve çerezlerini upstream sunucuya göstermez.
 
 ## Özellikler
 
 - Canlı altın fiyatları; değişen satırlar yeşil/kırmızı vurgulanır.
 - Koyu tema, altın rengi vurgular ve mobil uyumlu düzen.
-- Yönetim panelinden ekran başlığı ve ürün adları düzenlenebilir.
+- Yönetim panelinden ekran başlığı, telefon/WhatsApp numarası ve ürün adları
+  düzenlenebilir.
+- Telefon numarası kaydedildiğinde ana ekranda saatin üstünde **Arama Yap**
+  ve **WhatsApp'tan İletişime Geç** butonları görünür; numara boşsa butonlar
+  gizlenir.
 - Has altın için alış/satış ofseti; ürün bazında alıştan düşülecek ve satışa
   eklenecek TL kâr oranları.
 - **Kaydet** butonuyla anında güncelleme: aynı tarayıcıdaki sekmeler
@@ -35,6 +40,9 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
 - Masaüstünde (1200 px ve üzeri) ekran ve panel %135 ölçekle gösterilir.
 - Fiyat ekranında ticker, `%` / `DEĞİŞİM` sütunu ve “Son güncelleme” yazısı
   gösterilmez.
+- Fiyat akışı `/ws` aktarımı üzerinden gizli bağlantıyla alınır: upstream
+  sunucu yalnızca Cloudflare Worker bağlantısını görür, ziyaretçinin
+  kimliğini ve site adresini görmez.
 
 ## Gereksinimler
 
@@ -170,7 +178,8 @@ okunur. İlk **Kaydet** işleminden sonra değerler KV'ye yazılır ve
 | `/api/admin/session` | GET | Oturum durumu |
 | `/api/admin/config` | GET | Ayarları oku (oturum gerekir) |
 | `/api/admin/config` | POST | Ayarları kaydet (oturum gerekir) |
-| `/api/stream` | GET | SSE desteklenmez; tarayıcı doğrudan WebSocket kullanır (501) |
+| `/ws` | GET | WebSocket aktarımı: tarayıcıyı upstream fiyat akışına Worker üzerinden bağlar |
+| `/api/stream` | GET | SSE desteklenmez; canlı akış `/ws` WebSocket aktarımından alınır (501) |
 
 JSON örneği:
 
@@ -178,6 +187,7 @@ JSON örneği:
 {
   "status": "connected",
   "title": "FİYAT EKRANI",
+  "phone": "",
   "names": {},
   "lastUpdate": "2026-12-14T18:35:36.000Z",
   "prices": [
@@ -206,6 +216,12 @@ Giriş yaptıktan sonra:
 
 - **Fiyat ekranı başlığını** değiştirebilirsiniz. Başlık, **Kaydet**
   butonuna basıldığında ana ekrana ve tarayıcı sekmesine anında yansır.
+- **Telefon / WhatsApp numarası** alanına ülke koduyla bir numara girin
+  (ör. `905551112233`). Kaydettiğinizde ana ekranda saatin üstünde gerçek
+  telefon ve WhatsApp ikonlu **Arama Yap** (`tel:+...`) ve **WhatsApp'tan
+  İletişime Geç** (`https://wa.me/...`) butonları görünür. Alanı boş
+  bırakırsanız butonlar gizlenir. Yerel formattaki `05...` numaralar
+  otomatik olarak `90...` şeklinde saklanır.
 - Her ürünün altındaki **Ürün başlığı** alanından o ürün için özel bir ad
   girebilirsiniz. Alanı boş bırakırsanız varsayılan Türkçe ad kullanılır.
 - **Has altın (GAU/TRY)** için alış ve satış fiyatı ayarlarını ayrı ayrı
@@ -215,11 +231,12 @@ Giriş yaptıktan sonra:
   tutarlarını girebilirsiniz:
   - Alışa `100` yazarsanız ürünün alış fiyatı 100 TL düşer.
   - Satışa `150` yazarsanız ürünün satış fiyatı 150 TL artar.
-- **Tümüne Uygula** ile aynı TL tutarını tüm ürünlere uygulayabilir,
-  **Sıfırla** ile ürün kârlarını temizleyebilirsiniz.
 - Değişiklikler panelin altındaki **Kaydet** butonuyla Workers KV'ye
   yazılır. Aynı tarayıcıdaki açık sekmeler `BroadcastChannel` ile anında,
-  diğer cihazlar en geç 1 saniyede güncellenir.
+  diğer cihazlar en geç 1 saniyede güncellenir. KV okumaları `cacheTtl: 30`
+  ile yapılır; farklı bölgelerdeki ekranlara yansıma en geç yaklaşık 30
+  saniyeyi bulabilir. Yönetim paneli ekranındaki **Kaydet** sonrası aynı
+  konumdaki isteklerde değişiklik hemen görülür.
 - Masaüstünde (1200 px ve üzeri genişlik) ana ekran ve yönetim paneli %135
   ölçekle gösterilir.
 
@@ -236,7 +253,7 @@ fiyatları `rawBid`/`rawAsk` alanlarında döner.
 
 | Anahtar | İçerik |
 | --- | --- |
-| `ayarlar` | Başlık, has ofsetleri, ürün adları ve `margins` |
+| `ayarlar` | Başlık, `phone`, has ofsetleri, ürün adları ve `margins` |
 | `kar-oranlari` | Ürün bazında `bidTL` / `askTL` kâr oranları |
 | `login-failures/<sha256>` | Giriş denemesi sayacı (15 dakika TTL) |
 
@@ -244,10 +261,10 @@ Ayarlar kaydedilirken `ayarlar` ve `kar-oranlari` anahtarları birlikte
 güncellenir. KV'de kayıt yoksa varsayılanlar proje kökündeki JSON
 dosyalarından okunur.
 
-> Workers KV yazımları bölgeler arasında kısa bir gecikmeyle yayılabilir.
-> Aynı bölgedeki ekranlar genellikle 1 saniyelik ayar pollingi ile güncellenir.
-> Her açık ekran saniyede bir `/api/settings` okur; yoğun kullanımda KV okuma
-> kotasını izleyin.
+> Workers KV yazımları bölgeler arasında kısa bir gecikmeyle yayılabilir;
+> okumalarda `cacheTtl: 30` kullanıldığı için farklı bölgelerdeki ekranlara
+> yansıma en geç yaklaşık 30 saniyeyi bulabilir. Her açık ekran saniyede bir
+> `/api/settings` okur; yoğun kullanımda KV okuma kotasını izleyin.
 
 ## Güvenlik
 
@@ -299,10 +316,13 @@ doğrudan açılır. Ondalık ayracı virgüldür.
 
 ## Nasıl çalışıyor?
 
-1. Tarayıcıdaki `feed.js`, upstream WebSocket akışına doğrudan bağlanır ve
-   gelen fiyat listesini normalize eder. Değişim formülü
-   `(1 - eski / yeni) * 100` şeklindedir; yüzde değeri arayüzde gösterilmez,
-   yalnızca satır vurgusunda kullanılır.
+1. Tarayıcıdaki `feed.js`, aynı alan adındaki `/ws` ucuna bağlanır. Worker
+   upstream WebSocket akışına kendi adına bağlanır ve gelen mesajları
+   tarayıcıya aktarır; istemcinin IP, Origin ve çerez bilgilerini upstream'e
+   göndermez, istemciden gelen mesajları da iletmez. `feed.js` gelen fiyat
+   listesini normalize eder. Değişim formülü `(1 - eski / yeni) * 100`
+   şeklindedir; yüzde değeri arayüzde gösterilmez, yalnızca satır
+   vurgusunda kullanılır.
 2. `feed.js` her saniye `/api/settings` çağırır; başlık, ürün adları, has
    ofsetleri ve TL kârları fiyatlara uygulanır.
 3. Worker, `/api/prices` ve CSV isteklerinde upstream WebSocket'e kısa süreli
@@ -311,6 +331,9 @@ doğrudan açılır. Ondalık ayracı virgüldür.
    `/api/admin/login` üzerinden yapılır.
 5. Ayarlar Workers KV'ye yazılır; KV boşsa `ayarlar.json` ve
    `kar-oranlari.json` varsayılanları kullanılır.
+6. Upstream sunucu, Worker'ın kendi adına açtığı bağlantıyı görür; bağlantının
+   tamamen görünmez olması teknik olarak mümkün değildir. Gizleme, ziyaretçi
+   IP'si / Origin'i / çerezleri ve tarayıcı parmak izi açısından geçerlidir.
 
 ## Notlar
 

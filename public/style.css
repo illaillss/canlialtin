@@ -149,7 +149,81 @@ body {
 }
 
 .top-right {
+  max-width: 100%;
   text-align: right;
+}
+
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.contact-actions[hidden] {
+  display: none;
+}
+
+.contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.contact-btn svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.contact-btn:hover {
+  transform: translateY(-1px);
+}
+
+.contact-btn:focus-visible {
+  outline: 2px solid var(--gold-soft);
+  outline-offset: 2px;
+}
+
+.contact-call {
+  border-color: rgba(198, 169, 111, 0.45);
+  background: linear-gradient(180deg, rgba(198, 169, 111, 0.2), rgba(198, 169, 111, 0.08));
+  color: var(--gold-soft);
+}
+
+.contact-call:hover {
+  border-color: rgba(231, 207, 156, 0.75);
+  background: linear-gradient(180deg, rgba(198, 169, 111, 0.3), rgba(198, 169, 111, 0.14));
+  color: #f6e7c4;
+}
+
+.contact-whatsapp {
+  border-color: rgba(37, 211, 102, 0.45);
+  background: linear-gradient(180deg, rgba(37, 211, 102, 0.22), rgba(37, 211, 102, 0.08));
+  color: #7ef0a8;
+}
+
+.contact-whatsapp:hover {
+  border-color: rgba(37, 211, 102, 0.75);
+  background: linear-gradient(180deg, rgba(37, 211, 102, 0.32), rgba(37, 211, 102, 0.14));
+  color: #a7f7c4;
 }
 
 .clock {
@@ -357,6 +431,22 @@ tr.flash-down td {
     font-size: 26px;
   }
 
+  .contact-actions {
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+
+  .contact-btn {
+    padding: 8px 11px;
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+  }
+
+  .contact-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
   .panel-head,
   thead th,
   tbody td {
@@ -373,6 +463,12 @@ tr.flash-down td {
   .sub-sep,
   .date-text {
     display: none;
+  }
+
+  .contact-btn {
+    padding: 8px 10px;
+    font-size: 9px;
+    letter-spacing: 0.03em;
   }
 
   .panels {
