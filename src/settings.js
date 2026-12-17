@@ -51,6 +51,57 @@ export function sanitizePhone(input) {
   return digits.slice(0, 15);
 }
 
+function sanitizeSocialProfile(input, { hosts, origin }) {
+  if (typeof input !== "string") return "";
+
+  const raw = input
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, 200);
+  if (!raw) return "";
+
+  // @kullaniciadi veya düz kullanıcı adı
+  if (/^@?[A-Za-z0-9._]{1,30}$/.test(raw)) {
+    const handle = raw.replace(/^@/, "");
+    if (!handle || handle === "." || handle === "..") return "";
+    return `${origin}/${handle}`;
+  }
+
+  let url;
+  try {
+    const candidate = /^[a-z][a-z0-9+.-]*:/i.test(raw)
+      ? raw
+      : `https://${raw.replace(/^\/+/, "")}`;
+    url = new URL(candidate);
+  } catch {
+    return "";
+  }
+
+  if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+  if (url.username || url.password) return "";
+
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  if (!hosts.includes(host)) return "";
+
+  const path = url.pathname.replace(/\/{2,}/g, "/");
+  const result = `${origin}${path === "/" ? "" : path}${url.search}`;
+  return result.length <= 250 ? result : "";
+}
+
+export function sanitizeInstagram(input) {
+  return sanitizeSocialProfile(input, {
+    hosts: ["instagram.com", "instagr.am"],
+    origin: "https://www.instagram.com",
+  });
+}
+
+export function sanitizeX(input) {
+  return sanitizeSocialProfile(input, {
+    hosts: ["x.com", "twitter.com"],
+    origin: "https://x.com",
+  });
+}
+
 export function sanitizeSettings(input) {
   const source = input && typeof input === "object" ? input : {};
 
@@ -87,6 +138,8 @@ export function sanitizeSettings(input) {
   return {
     title,
     phone: sanitizePhone(source.phone),
+    instagram: sanitizeInstagram(source.instagram),
+    x: sanitizeX(source.x),
     hasBidOffset,
     hasAskOffset,
     margins: sanitizeMargins(source.margins),

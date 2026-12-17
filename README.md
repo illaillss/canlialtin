@@ -26,12 +26,17 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
 ## Özellikler
 
 - Canlı altın fiyatları; değişen satırlar yeşil/kırmızı vurgulanır.
-- Koyu tema, altın rengi vurgular ve mobil uyumlu düzen.
-- Yönetim panelinden ekran başlığı, telefon/WhatsApp numarası ve ürün adları
-  düzenlenebilir.
-- Telefon numarası kaydedildiğinde ana ekranda saatin üstünde **Arama Yap**
-  ve **WhatsApp'tan İletişime Geç** butonları görünür; numara boşsa butonlar
-  gizlenir.
+- Koyu (siyaha yakın) tema, altın rengi vurgular ve mobil uyumlu düzen.
+- Üst çubukta ekran başlığı solda, saat sağ üstte; iletişim butonları
+  soldan başlayarak alt alta sıralanır. Hiç buton yoksa üst çubuk sade kalır.
+- Yönetim panelinden ekran başlığı, telefon/WhatsApp numarası, Instagram ve
+  X adresleri ile ürün adları düzenlenebilir.
+- Telefon numarası kaydedildiğinde ana ekranda **Arama Yap** ve
+  **WhatsApp'tan İletişime Geç** butonları görünür; numara boşsa bu iki
+  buton gizlenir.
+- Instagram / X adresi kaydedildiğinde ana ekranda gerçek SVG ikonlu
+  **Instagram** ve **X** butonları görünür; hangisi boşsa yalnızca o buton
+  gizlenir, hiçbiri yoksa iletişim alanı tamamen kaybolur.
 - Has altın için alış/satış ofseti; ürün bazında alıştan düşülecek ve satışa
   eklenecek TL kâr oranları.
 - **Kaydet** butonuyla anında güncelleme: aynı tarayıcıdaki sekmeler
@@ -188,6 +193,8 @@ JSON örneği:
   "status": "connected",
   "title": "FİYAT EKRANI",
   "phone": "",
+  "instagram": "",
+  "x": "",
   "names": {},
   "lastUpdate": "2026-12-14T18:35:36.000Z",
   "prices": [
@@ -217,11 +224,19 @@ Giriş yaptıktan sonra:
 - **Fiyat ekranı başlığını** değiştirebilirsiniz. Başlık, **Kaydet**
   butonuna basıldığında ana ekrana ve tarayıcı sekmesine anında yansır.
 - **Telefon / WhatsApp numarası** alanına ülke koduyla bir numara girin
-  (ör. `905551112233`). Kaydettiğinizde ana ekranda saatin üstünde gerçek
-  telefon ve WhatsApp ikonlu **Arama Yap** (`tel:+...`) ve **WhatsApp'tan
-  İletişime Geç** (`https://wa.me/...`) butonları görünür. Alanı boş
-  bırakırsanız butonlar gizlenir. Yerel formattaki `05...` numaralar
-  otomatik olarak `90...` şeklinde saklanır.
+  (ör. `905551112233`). Kaydettiğinizde ana ekranda gerçek telefon ve
+  WhatsApp ikonlu **Arama Yap** (`tel:+...`) ve **WhatsApp'tan İletişime Geç**
+  (`https://wa.me/...`) butonları görünür. Alanı boş bırakırsanız bu iki
+  buton gizlenir. Yerel formattaki `05...` numaralar otomatik olarak `90...`
+  şeklinde saklanır.
+- **Instagram adresi** ve **X (Twitter) adresi** alanlarına `@kullaniciadi`,
+  düz kullanıcı adı veya profil bağlantısı (`https://instagram.com/...`,
+  `https://x.com/...`, `https://twitter.com/...`) girebilirsiniz. Adresler
+  kanonik biçime (`https://www.instagram.com/...`, `https://x.com/...`)
+  dönüştürülerek saklanır. Kaydedildiğinde ana ekranda gerçek SVG ikonlu
+  **Instagram** ve **X** butonları görünür. Bir alan boşsa yalnızca o buton,
+  tüm alanlar boşsa iletişim butonları bölümü tamamen gizlenir. Geçersiz veya
+  farklı siteye ait adresler kaydedilmez.
 - Her ürünün altındaki **Ürün başlığı** alanından o ürün için özel bir ad
   girebilirsiniz. Alanı boş bırakırsanız varsayılan Türkçe ad kullanılır.
 - **Has altın (GAU/TRY)** için alış ve satış fiyatı ayarlarını ayrı ayrı
@@ -253,7 +268,7 @@ fiyatları `rawBid`/`rawAsk` alanlarında döner.
 
 | Anahtar | İçerik |
 | --- | --- |
-| `ayarlar` | Başlık, `phone`, has ofsetleri, ürün adları ve `margins` |
+| `ayarlar` | Başlık, `phone`, `instagram`, `x`, has ofsetleri, ürün adları ve `margins` |
 | `kar-oranlari` | Ürün bazında `bidTL` / `askTL` kâr oranları |
 | `login-failures/<sha256>` | Giriş denemesi sayacı (15 dakika TTL) |
 
@@ -323,8 +338,9 @@ doğrudan açılır. Ondalık ayracı virgüldür.
    listesini normalize eder. Değişim formülü `(1 - eski / yeni) * 100`
    şeklindedir; yüzde değeri arayüzde gösterilmez, yalnızca satır
    vurgusunda kullanılır.
-2. `feed.js` her saniye `/api/settings` çağırır; başlık, ürün adları, has
-   ofsetleri ve TL kârları fiyatlara uygulanır.
+2. `feed.js` her saniye `/api/settings` çağırır; başlık, iletişim/sosyal
+   medya adresleri, ürün adları, has ofsetleri ve TL kârları fiyatlara ve
+   üst çubuktaki butonlara uygulanır.
 3. Worker, `/api/prices` ve CSV isteklerinde upstream WebSocket'e kısa süreli
    bir bağlantı açar; sonuç 2 saniye önbelleklenir.
 4. `/admin` ve `/api/admin/config` oturum çereziyle korunur; giriş

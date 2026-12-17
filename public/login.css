@@ -47,10 +47,10 @@
   padding: 28px;
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: linear-gradient(180deg, #131315 0%, #0f0f11 100%);
+  background: var(--panel-bg);
   box-shadow:
-    0 30px 70px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    0 32px 80px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 .login-card::before {
@@ -110,9 +110,9 @@
 .login-input {
   position: relative;
   display: block;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  background: #0f0f11;
+  background: var(--input-bg);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -137,7 +137,7 @@
 .login-input input:-webkit-autofill:hover,
 .login-input input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--text);
-  -webkit-box-shadow: 0 0 0 1000px #0f0f11 inset;
+  -webkit-box-shadow: 0 0 0 1000px #08080a inset;
   transition: background-color 5000s ease-in-out 0s;
 }
 

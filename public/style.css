@@ -3,16 +3,18 @@
 /* ------------------------------------------------------------------ */
 
 :root {
-  --bg: #070708;
-  --surface: #101012;
-  --surface-2: #141417;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-soft: rgba(255, 255, 255, 0.045);
+  --bg: #020203;
+  --surface: #070709;
+  --surface-2: #0a0a0d;
+  --panel-bg: linear-gradient(180deg, #0c0c0f 0%, #060607 100%);
+  --input-bg: #08080a;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-soft: rgba(255, 255, 255, 0.035);
   --gold: #c6a96f;
   --gold-soft: #e7cf9c;
   --gold-glow: rgba(198, 169, 111, 0.16);
   --text: #f3f0e9;
-  --muted: #8f8b81;
+  --muted: #8a867d;
   --up: #58d68d;
   --down: #f2777a;
   --amber: #d9b55c;
@@ -34,9 +36,9 @@ body {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   background:
-    radial-gradient(1000px 480px at 50% -180px, rgba(198, 169, 111, 0.14), transparent 65%),
-    radial-gradient(800px 620px at 108% 12%, rgba(120, 84, 30, 0.1), transparent 60%),
-    radial-gradient(700px 520px at -12% 42%, rgba(70, 52, 22, 0.08), transparent 60%),
+    radial-gradient(1000px 480px at 50% -180px, rgba(198, 169, 111, 0.075), transparent 65%),
+    radial-gradient(800px 620px at 108% 12%, rgba(120, 84, 30, 0.05), transparent 60%),
+    radial-gradient(700px 520px at -12% 42%, rgba(70, 52, 22, 0.04), transparent 60%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -52,13 +54,13 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0a0a0b;
+  background: #050506;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2a2a2e;
+  background: #222226;
   border-radius: 6px;
-  border: 2px solid #0a0a0b;
+  border: 2px solid #050506;
 }
 
 /* ------------------------------------------------------------------ */
@@ -73,18 +75,26 @@ body {
 }
 
 .topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "brand clock"
+    "actions actions";
+  align-items: start;
+  column-gap: 18px;
   padding-top: 34px;
   padding-bottom: 8px;
 }
 
 .brand {
+  grid-area: brand;
   display: flex;
   align-items: center;
+  min-width: 0;
+}
+
+.brand-text {
+  min-width: 0;
 }
 
 .brand h1 {
@@ -93,7 +103,9 @@ body {
   font-size: 22px;
   font-weight: 600;
   letter-spacing: 0.22em;
+  line-height: 1.25;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
   background: linear-gradient(180deg, #f4e2b8 0%, #c6a96f 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -149,16 +161,22 @@ body {
 }
 
 .top-right {
+  grid-area: clock;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-self: end;
   max-width: 100%;
   text-align: right;
 }
 
 .contact-actions {
+  grid-area: actions;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-top: 14px;
 }
 
 .contact-actions[hidden] {
@@ -168,9 +186,11 @@ body {
 .contact-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 14px;
+  justify-content: flex-start;
+  gap: 9px;
+  min-width: 215px;
+  max-width: 100%;
+  padding: 10px 16px;
   border: 1px solid transparent;
   border-radius: 999px;
   font-size: 10.5px;
@@ -187,6 +207,10 @@ body {
     transform 0.16s ease;
 }
 
+.contact-btn[hidden] {
+  display: none;
+}
+
 .contact-btn svg {
   width: 15px;
   height: 15px;
@@ -194,7 +218,7 @@ body {
 }
 
 .contact-btn:hover {
-  transform: translateY(-1px);
+  transform: translateX(2px);
 }
 
 .contact-btn:focus-visible {
@@ -226,13 +250,39 @@ body {
   color: #a7f7c4;
 }
 
+.contact-instagram {
+  border-color: rgba(225, 48, 108, 0.45);
+  background: linear-gradient(180deg, rgba(225, 48, 108, 0.2), rgba(131, 58, 180, 0.08));
+  color: #f6a8c8;
+}
+
+.contact-instagram:hover {
+  border-color: rgba(247, 119, 55, 0.7);
+  background: linear-gradient(180deg, rgba(225, 48, 108, 0.3), rgba(131, 58, 180, 0.14));
+  color: #ffd0e2;
+}
+
+.contact-x {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035));
+  color: #e8e8e8;
+}
+
+.contact-x:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
+  color: #ffffff;
+}
+
 .clock {
   font-family: "Roboto Slab", Georgia, serif;
   font-size: 32px;
+  line-height: 1.1;
   color: var(--gold-soft);
   letter-spacing: 0.06em;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 26px rgba(198, 169, 111, 0.22);
+  text-shadow: 0 0 26px rgba(198, 169, 111, 0.2);
 }
 
 .updated {
@@ -260,10 +310,10 @@ body {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: linear-gradient(180deg, #131315 0%, #0f0f11 100%);
+  background: var(--panel-bg);
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    0 26px 70px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 .panel::before {
@@ -398,9 +448,9 @@ tr.flash-down td {
 .empty {
   grid-column: 1 / -1;
   padding: 70px 22px;
-  border: 1px dashed rgba(198, 169, 111, 0.25);
+  border: 1px dashed rgba(198, 169, 111, 0.22);
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(255, 255, 255, 0.01);
   text-align: center;
   font-size: 13px;
   letter-spacing: 0.05em;
@@ -418,28 +468,30 @@ tr.flash-down td {
   }
 
   .topbar {
-    align-items: center;
-    padding-top: 24px;
+    column-gap: 12px;
+    padding-top: 22px;
   }
 
   .brand h1 {
     font-size: 17px;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.15em;
   }
 
   .clock {
-    font-size: 26px;
+    font-size: 25px;
+    letter-spacing: 0.04em;
   }
 
   .contact-actions {
-    gap: 6px;
-    margin-bottom: 9px;
+    gap: 7px;
+    margin-top: 12px;
   }
 
   .contact-btn {
-    padding: 8px 11px;
-    font-size: 9.5px;
-    letter-spacing: 0.05em;
+    min-width: 200px;
+    padding: 9px 13px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
   }
 
   .contact-btn svg {
@@ -465,10 +517,36 @@ tr.flash-down td {
     display: none;
   }
 
+  .topbar {
+    column-gap: 10px;
+    padding-top: 18px;
+  }
+
+  .brand h1 {
+    font-size: 15px;
+    letter-spacing: 0.1em;
+  }
+
+  .sub {
+    gap: 7px;
+    font-size: 11px;
+  }
+
+  .clock {
+    font-size: 22px;
+    letter-spacing: 0.02em;
+  }
+
+  .contact-actions {
+    gap: 7px;
+    margin-top: 11px;
+  }
+
   .contact-btn {
-    padding: 8px 10px;
-    font-size: 9px;
-    letter-spacing: 0.03em;
+    min-width: 205px;
+    padding: 8px 12px;
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
   }
 
   .panels {

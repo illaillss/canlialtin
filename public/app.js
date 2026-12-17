@@ -10,6 +10,8 @@ const els = {
   contactActions: document.getElementById("contactActions"),
   callAction: document.getElementById("callAction"),
   whatsappAction: document.getElementById("whatsappAction"),
+  instagramAction: document.getElementById("instagramAction"),
+  xAction: document.getElementById("xAction"),
 };
 
 const priceFmt = new Intl.NumberFormat("en-US", {
@@ -54,6 +56,8 @@ let snapshot = {
   status: "connecting",
   title: "FİYAT EKRANI",
   phone: "",
+  instagram: "",
+  x: "",
   names: {},
   prices: [],
 };
@@ -195,21 +199,36 @@ function renderTitle() {
 // İletişim butonları (telefon numarası ayarlıysa)
 // ---------------------------------------------------------------------------
 
-function renderContactActions() {
-  if (!els.contactActions || !els.callAction || !els.whatsappAction) return;
+function setContactAction(el, href) {
+  if (!el) return false;
 
-  const phone = String(snapshot.phone || "").replace(/\D/g, "").slice(0, 15);
-
-  if (!phone) {
-    els.contactActions.hidden = true;
-    els.callAction.removeAttribute("href");
-    els.whatsappAction.removeAttribute("href");
-    return;
+  if (!href) {
+    el.hidden = true;
+    el.removeAttribute("href");
+    return false;
   }
 
-  els.callAction.href = `tel:+${phone}`;
-  els.whatsappAction.href = `https://wa.me/${phone}`;
-  els.contactActions.hidden = false;
+  el.href = href;
+  el.hidden = false;
+  return true;
+}
+
+function renderContactActions() {
+  if (!els.contactActions) return;
+
+  const phone = String(snapshot.phone || "").replace(/\D/g, "").slice(0, 15);
+  const instagram = String(snapshot.instagram || "");
+  const x = String(snapshot.x || "");
+
+  const hasCall = setContactAction(els.callAction, phone ? `tel:+${phone}` : "");
+  const hasWhatsapp = setContactAction(
+    els.whatsappAction,
+    phone ? `https://wa.me/${phone}` : ""
+  );
+  const hasInstagram = setContactAction(els.instagramAction, instagram);
+  const hasX = setContactAction(els.xAction, x);
+
+  els.contactActions.hidden = !(hasCall || hasWhatsapp || hasInstagram || hasX);
 }
 
 // ---------------------------------------------------------------------------

@@ -21,6 +21,8 @@
   const fallbackSettings = {
     title: "FİYAT EKRANI",
     phone: "",
+    instagram: "",
+    x: "",
     hasBidOffset: 0,
     hasAskOffset: 0,
     margins: {},
@@ -40,6 +42,58 @@
 
   const listeners = new Set();
   const previousAsk = new Map();
+
+  function normalizeSocialUrl(input, hosts, origin) {
+    if (typeof input !== "string") return "";
+
+    const raw = input
+      .replace(/[\u0000-\u001f\u007f]/g, "")
+      .trim()
+      .slice(0, 200);
+    if (!raw) return "";
+
+    if (/^@?[A-Za-z0-9._]{1,30}$/.test(raw)) {
+      const handle = raw.replace(/^@/, "");
+      if (!handle || handle === "." || handle === "..") return "";
+      return `${origin}/${handle}`;
+    }
+
+    let url;
+    try {
+      const candidate = /^[a-z][a-z0-9+.-]*:/i.test(raw)
+        ? raw
+        : `https://${raw.replace(/^\/+/, "")}`;
+      url = new URL(candidate);
+    } catch {
+      return "";
+    }
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+    if (url.username || url.password) return "";
+
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (!hosts.includes(host)) return "";
+
+    const path = url.pathname.replace(/\/{2,}/g, "/");
+    const result = `${origin}${path === "/" ? "" : path}${url.search}`;
+    return result.length <= 250 ? result : "";
+  }
+
+  function normalizeInstagram(input) {
+    return normalizeSocialUrl(
+      input,
+      ["instagram.com", "instagr.am"],
+      "https://www.instagram.com"
+    );
+  }
+
+  function normalizeX(input) {
+    return normalizeSocialUrl(
+      input,
+      ["x.com", "twitter.com"],
+      "https://x.com"
+    );
+  }
 
   function normalizeSettings(input) {
     const source = input && typeof input === "object" ? input : {};
@@ -88,7 +142,10 @@
       }
     }
 
-    return { title, phone, hasBidOffset, hasAskOffset, margins, names };
+    const instagram = normalizeInstagram(source.instagram);
+    const x = normalizeX(source.x);
+
+    return { title, phone, instagram, x, hasBidOffset, hasAskOffset, margins, names };
   }
 
   function applySettings(list) {
@@ -131,6 +188,8 @@
       status,
       title: settings.title,
       phone: settings.phone,
+      instagram: settings.instagram,
+      x: settings.x,
       names: settings.names,
       lastUpdate,
       prices: applySettings(rawPrices),

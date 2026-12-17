@@ -16,6 +16,8 @@ const els = {
   hasNewAsk: document.getElementById("hasNewAsk"),
   hasReset: document.getElementById("hasReset"),
   contactPhone: document.getElementById("contactPhone"),
+  contactInstagram: document.getElementById("contactInstagram"),
+  contactX: document.getElementById("contactX"),
   logout: document.getElementById("logout"),
   panels: document.getElementById("adminPanels"),
 };
@@ -61,6 +63,8 @@ let prices = [];
 let settings = {
   title: "FİYAT EKRANI",
   phone: "",
+  instagram: "",
+  x: "",
   hasBidOffset: 0,
   hasAskOffset: 0,
   margins: {},
@@ -102,6 +106,8 @@ function copySettings(value) {
   return {
     title: value.title,
     phone: value.phone || "",
+    instagram: value.instagram || "",
+    x: value.x || "",
     hasBidOffset: Number(value.hasBidOffset) || 0,
     hasAskOffset: Number(value.hasAskOffset) || 0,
     margins: JSON.parse(JSON.stringify(value.margins || {})),
@@ -149,6 +155,8 @@ function applyServerSettings(data) {
   settings = {
     title: data.title || "FİYAT EKRANI",
     phone: data.phone || "",
+    instagram: data.instagram || "",
+    x: data.x || "",
     hasBidOffset: Number(data.hasBidOffset ?? data.hasOffset) || 0,
     hasAskOffset: Number(data.hasAskOffset ?? data.hasOffset) || 0,
     margins: data.margins || {},
@@ -428,6 +436,12 @@ function syncInputsFromSettings() {
   if (active !== els.contactPhone) {
     els.contactPhone.value = settings.phone || "";
   }
+  if (active !== els.contactInstagram) {
+    els.contactInstagram.value = settings.instagram || "";
+  }
+  if (active !== els.contactX) {
+    els.contactX.value = settings.x || "";
+  }
   if (active !== els.hasBidOffset) {
     els.hasBidOffset.value = amountValue(settings.hasBidOffset);
   }
@@ -500,6 +514,8 @@ async function saveSettings() {
   const payload = {
     title: settings.title,
     phone: settings.phone || "",
+    instagram: settings.instagram || "",
+    x: settings.x || "",
     hasBidOffset: settings.hasBidOffset,
     hasAskOffset: settings.hasAskOffset,
     margins: cleanMargins(),
@@ -588,6 +604,16 @@ els.screenTitle.addEventListener("input", () => {
 
 els.contactPhone.addEventListener("input", () => {
   settings.phone = els.contactPhone.value;
+  markDirty();
+});
+
+els.contactInstagram.addEventListener("input", () => {
+  settings.instagram = els.contactInstagram.value;
+  markDirty();
+});
+
+els.contactX.addEventListener("input", () => {
+  settings.x = els.contactX.value;
   markDirty();
 });
 

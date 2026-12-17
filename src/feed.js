@@ -194,6 +194,8 @@ export function buildSnapshot(rawPrices, settings) {
     status: list.length ? "connected" : "reconnecting",
     title: settings.title,
     phone: settings.phone || "",
+    instagram: settings.instagram || "",
+    x: settings.x || "",
     names: settings.names,
     lastUpdate: list.length ? new Date().toISOString() : null,
     prices: applySettings(list, settings),
