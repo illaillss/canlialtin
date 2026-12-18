@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ */
-/* Şahap Kuyumcu fiyat ekranı – koyu tema                              */
+/* Şeyhmus Kuyumcu fiyat ekranı – koyu tema                              */
 /* ------------------------------------------------------------------ */
 
 :root {
@@ -41,6 +41,15 @@ body {
     radial-gradient(700px 520px at -12% 42%, rgba(70, 52, 22, 0.04), transparent 60%),
     var(--bg);
   background-attachment: fixed;
+}
+
+/* Fiyat ekranında metin seçimi, kopyalama ve dokunmatik çağrı menüsü kapalı.
+ * Yönetim paneli ve giriş sayfası (body.screen değil) etkilenmez. */
+body.screen {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 ::selection {
@@ -202,11 +211,7 @@ body {
   border-radius: 50%;
   line-height: 1;
   text-decoration: none;
-  transition:
-    background 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease,
-    transform 0.16s ease;
+  transition: transform 0.16s ease;
 }
 
 .contact-btn[hidden] {
@@ -218,10 +223,6 @@ body {
   width: 15px;
   height: 15px;
   flex: 0 0 auto;
-}
-
-.contact-btn:hover {
-  transform: translateY(-1px);
 }
 
 .contact-btn:active {
@@ -239,22 +240,10 @@ body {
   color: var(--gold-soft);
 }
 
-.contact-call:hover {
-  border-color: rgba(231, 207, 156, 0.75);
-  background: linear-gradient(180deg, rgba(198, 169, 111, 0.3), rgba(198, 169, 111, 0.14));
-  color: #f6e7c4;
-}
-
 .contact-whatsapp {
   border-color: rgba(37, 211, 102, 0.45);
   background: linear-gradient(180deg, rgba(37, 211, 102, 0.22), rgba(37, 211, 102, 0.08));
   color: #7ef0a8;
-}
-
-.contact-whatsapp:hover {
-  border-color: rgba(37, 211, 102, 0.75);
-  background: linear-gradient(180deg, rgba(37, 211, 102, 0.32), rgba(37, 211, 102, 0.14));
-  color: #a7f7c4;
 }
 
 .contact-instagram {
@@ -263,22 +252,10 @@ body {
   color: #f6a8c8;
 }
 
-.contact-instagram:hover {
-  border-color: rgba(247, 119, 55, 0.7);
-  background: linear-gradient(180deg, rgba(225, 48, 108, 0.3), rgba(131, 58, 180, 0.14));
-  color: #ffd0e2;
-}
-
 .contact-x {
   border-color: rgba(255, 255, 255, 0.22);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035));
   color: #e8e8e8;
-}
-
-.contact-x:hover {
-  border-color: rgba(255, 255, 255, 0.45);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
-  color: #ffffff;
 }
 
 .contact-maps {
@@ -287,21 +264,35 @@ body {
   color: #ff9a8f;
 }
 
-.contact-maps:hover {
-  border-color: rgba(255, 138, 128, 0.78);
-  background: linear-gradient(180deg, rgba(234, 67, 53, 0.34), rgba(234, 67, 53, 0.14));
-  color: #ffc5bd;
-}
-
 .clock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
   font-family: "Roboto Slab", Georgia, serif;
   font-size: 31px;
   line-height: 1.1;
   color: var(--gold-soft);
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 26px rgba(198, 169, 111, 0.2);
+}
+
+/* Sabit genişlikli saat hücreleri: saatin toplam genişliği saniye değişince
+ * değişmez, yanındaki iletişim butonları yerinde kalır. */
+.clock-digit,
+.clock-sep {
+  display: inline-block;
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+.clock-digit {
+  width: 0.58em;
+}
+
+.clock-sep {
+  width: 0.26em;
 }
 
 .updated {
@@ -309,6 +300,101 @@ body {
   font-size: 11px;
   color: var(--muted);
   letter-spacing: 0.02em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Kayan duyuru şeridi                                                 */
+/* ------------------------------------------------------------------ */
+
+.announcement {
+  position: relative;
+  overflow: hidden;
+  margin-top: 12px;
+  border: 1px solid rgba(198, 169, 111, 0.26);
+  border-radius: 999px;
+  background:
+    radial-gradient(420px 90px at 50% 0%, rgba(198, 169, 111, 0.13), transparent 72%),
+    linear-gradient(180deg, #0d0d10 0%, #070708 100%);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+}
+
+.announcement[hidden] {
+  display: none;
+}
+
+.announcement::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(231, 207, 156, 0.7), transparent);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.announcement-viewport {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-height: 38px;
+}
+
+.announcement-track {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+  animation: announcement-scroll var(--announcement-duration, 20s) linear infinite;
+}
+
+.announcement-half {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.announcement-group {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.announcement-text {
+  display: inline-block;
+  font-family: "Roboto Slab", Georgia, serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.045em;
+  color: #ecd9ae;
+  text-shadow: 0 0 18px rgba(198, 169, 111, 0.28);
+}
+
+.announcement-sep {
+  display: inline-block;
+  margin: 0 26px;
+  font-size: 8px;
+  line-height: 1;
+  color: rgba(198, 169, 111, 0.72);
+}
+
+@keyframes announcement-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.announcement:not([hidden]) + .panels {
+  margin-top: 12px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -412,7 +498,6 @@ tbody td {
   vertical-align: middle;
   border-top: 1px solid var(--line-soft);
   font-variant-numeric: tabular-nums;
-  transition: background 0.16s ease;
 }
 
 tbody tr:first-child td {
@@ -434,10 +519,6 @@ td.num {
 td.num.ask {
   color: #f3efe4;
   font-weight: 600;
-}
-
-tbody tr:hover td {
-  background: rgba(198, 169, 111, 0.035);
 }
 
 tr.flash-up td {
@@ -506,7 +587,6 @@ tr.flash-down td {
 
   .clock {
     font-size: 24px;
-    letter-spacing: 0.03em;
   }
 
   .contact-actions {
@@ -515,13 +595,35 @@ tr.flash-down td {
   }
 
   .contact-btn {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
   }
 
   .contact-btn svg {
-    width: 13.5px;
-    height: 13.5px;
+    width: 15px;
+    height: 15px;
+  }
+
+  .announcement {
+    margin-top: 7px;
+  }
+
+  .announcement-viewport {
+    min-height: 26px;
+  }
+
+  .announcement-text {
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+  }
+
+  .announcement-sep {
+    margin: 0 16px;
+    font-size: 6px;
+  }
+
+  .announcement:not([hidden]) + .panels {
+    margin-top: 7px;
   }
 
   .panels {
@@ -580,7 +682,6 @@ tr.flash-down td {
 
   .clock {
     font-size: 22px;
-    letter-spacing: 0.02em;
   }
 
   .contact-actions {
@@ -588,13 +689,13 @@ tr.flash-down td {
   }
 
   .contact-btn {
-    width: 26px;
-    height: 26px;
+    width: 31px;
+    height: 31px;
   }
 
   .contact-btn svg {
-    width: 13px;
-    height: 13px;
+    width: 14.5px;
+    height: 14.5px;
   }
 }
 
@@ -627,7 +728,6 @@ tr.flash-down td {
 
   .clock {
     font-size: 21px;
-    letter-spacing: 0.01em;
   }
 
   .contact-actions {
@@ -636,13 +736,21 @@ tr.flash-down td {
   }
 
   .contact-btn {
-    width: 25px;
-    height: 25px;
+    width: 30px;
+    height: 30px;
   }
 
   .contact-btn svg {
-    width: 12.5px;
-    height: 12.5px;
+    width: 14px;
+    height: 14px;
+  }
+
+  .announcement-text {
+    font-size: 11px;
+  }
+
+  .announcement-sep {
+    margin: 0 14px;
   }
 
   .panels {
@@ -712,13 +820,59 @@ tr.flash-down td {
   }
 
   .contact-btn {
-    width: 23px;
-    height: 23px;
+    width: 29px;
+    height: 29px;
   }
 
   .contact-btn svg {
-    width: 12px;
-    height: 12px;
+    width: 13.5px;
+    height: 13.5px;
+  }
+}
+
+@media (max-width: 350px) {
+  .wrap {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .topbar {
+    gap: 4px;
+    padding-top: 10px;
+  }
+
+  .brand h1 {
+    font-size: 12.5px;
+    letter-spacing: 0.05em;
+  }
+
+  .sub {
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .status-chip {
+    gap: 4px;
+    padding: 2px 7px 2px 5px;
+  }
+
+  .clock {
+    font-size: 19px;
+  }
+
+  .contact-actions {
+    gap: 2px;
+    margin-top: -2px;
+  }
+
+  .contact-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  .contact-btn svg {
+    width: 13px;
+    height: 13px;
   }
 }
 
@@ -731,15 +885,19 @@ tr.flash-down td {
   .contact-btn {
     transition: none;
   }
+
+  .announcement-track {
+    animation: none;
+  }
 }
 
 /* ------------------------------------------------------------------ */
-/* Masaüstü görünümü: %150 ölçek                                       */
+/* Masaüstü görünümü: %125 ölçek                                       */
 /* ------------------------------------------------------------------ */
 
 @media (min-width: 1200px) {
   body {
-    zoom: 1.5;
-    min-height: 66.6667vh;
+    zoom: 1.25;
+    min-height: 80vh;
   }
 }

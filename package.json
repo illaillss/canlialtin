@@ -1,7 +1,7 @@
 {
   "name": "canlialtin",
   "version": "2.0.0",
-  "description": "Cloudflare Workers + KV üzerinde canlı altın fiyat ekranı ve yönetim paneli",
+  "description": "Cloudflare Workers + Durable Objects + KV üzerinde canlı altın fiyat ekranı ve yönetim paneli",
   "type": "module",
   "private": true,
   "scripts": {

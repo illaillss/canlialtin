@@ -14,7 +14,7 @@
     />
     <link rel="stylesheet" href="/style.css" />
   </head>
-  <body>
+  <body class="screen">
     <header class="topbar wrap">
       <div class="brand">
         <div class="brand-text">
@@ -118,6 +118,18 @@
     </header>
 
     <main class="wrap">
+      <div
+        id="announcement"
+        class="announcement"
+        role="region"
+        aria-label="Duyuru"
+        hidden
+      >
+        <div class="announcement-viewport" id="announcementViewport">
+          <div class="announcement-track" id="announcementTrack"></div>
+        </div>
+      </div>
+
       <div id="panels" class="panels" aria-live="polite">
         <div class="empty">Fiyatlar yükleniyor…</div>
       </div>

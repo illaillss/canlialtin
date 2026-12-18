@@ -1,7 +1,8 @@
 /* Ortak canlı fiyat istemcisi.
  * Tarayıcı kendi Worker'ındaki /ws WebSocket aktarımına bağlanır; Worker
  * upstream akışına kendi adına bağlanır. Ekran ve yönetim paneli aynı anlık
- * görüntüyü kullanır. Ayarlar /api/settings'ten okunur.
+ * görüntüyü kullanır. Ayarlar /ws-settings üzerinden anında push edilir;
+ * /api/settings yoklaması yedek olarak devam eder.
  */
 
 (function () {
@@ -11,15 +12,19 @@
   // aktarımına bağlanır; upstream sunucu ziyaretçinin IP'sini ve Origin'ini
   // görmez.
   const UPSTREAM =
-    window.SAHAP_UPSTREAM_URL ||
+    window.SEYHMUS_UPSTREAM_URL ||
     `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws`;
 
   const HAS_CODE = "GAUTRY";
-  const SETTINGS_CHANNEL = "sahap-settings-v1";
+  const SETTINGS_CHANNEL = "seyhmus-settings-v1";
   const SETTINGS_POLL_MS = 1000;
+  const SETTINGS_WS_URL = `${
+    location.protocol === "https:" ? "wss:" : "ws:"
+  }//${location.host}/ws-settings`;
 
   const fallbackSettings = {
     title: "FİYAT EKRANI",
+    announcement: "",
     phone: "",
     instagram: "",
     x: "",
@@ -40,6 +45,9 @@
   let reconnectTimer = null;
   let settingsTimer = null;
   let settingsChannel = null;
+  let settingsSocket = null;
+  let settingsRetryMs = 1000;
+  let settingsReconnectTimer = null;
 
   const listeners = new Set();
   const previousAsk = new Map();
@@ -168,6 +176,16 @@
       titleRaw.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 40) ||
       "FİYAT EKRANI";
 
+    const announcement =
+      typeof source.announcement === "string"
+        ? source.announcement
+            .replace(/[\u0000-\u001f\u007f]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 160)
+            .trim()
+        : "";
+
     let phoneDigits =
       typeof source.phone === "string" ? source.phone.replace(/\D/g, "") : "";
     if (phoneDigits.length === 11 && phoneDigits.startsWith("0")) {
@@ -213,6 +231,7 @@
 
     return {
       title,
+      announcement,
       phone,
       instagram,
       x,
@@ -263,6 +282,7 @@
     return {
       status,
       title: settings.title,
+      announcement: settings.announcement,
       phone: settings.phone,
       instagram: settings.instagram,
       x: settings.x,
@@ -315,19 +335,87 @@
     }
   }
 
+  function applyRemoteSettings(input) {
+    const next = normalizeSettings(input);
+    if (settingsEqual(next, settings)) return false;
+
+    settings = next;
+    emit();
+    return true;
+  }
+
   async function refreshSettings() {
     try {
       const response = await fetch("/api/settings", { cache: "no-store" });
       if (!response.ok) return;
       const data = await response.json();
-      const next = normalizeSettings(data);
-      if (settingsEqual(next, settings)) return;
-
-      settings = next;
-      emit();
+      applyRemoteSettings(data);
     } catch {
       // Ayarlar alınamazsa mevcut değerlerle devam et.
     }
+  }
+
+  function scheduleSettingsReconnect() {
+    clearTimeout(settingsReconnectTimer);
+    const delay = settingsRetryMs;
+    settingsRetryMs = Math.min(settingsRetryMs * 2, 10000);
+    settingsReconnectTimer = setTimeout(connectSettingsSocket, delay);
+  }
+
+  function connectSettingsSocket() {
+    clearTimeout(settingsReconnectTimer);
+
+    if (typeof WebSocket !== "function") return;
+    if (
+      settingsSocket &&
+      (settingsSocket.readyState === WebSocket.OPEN ||
+        settingsSocket.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
+
+    let ws;
+    try {
+      ws = new WebSocket(SETTINGS_WS_URL);
+    } catch {
+      scheduleSettingsReconnect();
+      return;
+    }
+
+    settingsSocket = ws;
+
+    ws.onopen = () => {
+      if (settingsSocket !== ws) return;
+      settingsRetryMs = 1000;
+    };
+
+    ws.onmessage = (event) => {
+      if (settingsSocket !== ws) return;
+
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+
+      if (!message || message.type !== "settings" || !message.settings) return;
+      applyRemoteSettings(message.settings);
+    };
+
+    ws.onerror = () => {
+      try {
+        ws.close();
+      } catch {
+        // Bağlantı zaten kapanmış olabilir.
+      }
+    };
+
+    ws.onclose = () => {
+      if (settingsSocket !== ws) return;
+      settingsSocket = null;
+      scheduleSettingsReconnect();
+    };
   }
 
   function updateSettings(input, options = {}) {
@@ -456,6 +544,10 @@
     retryMs = 1000;
     clearTimeout(reconnectTimer);
     connect();
+
+    settingsRetryMs = 1000;
+    clearTimeout(settingsReconnectTimer);
+    connectSettingsSocket();
   }
 
   window.addEventListener("online", reconnectNow);
@@ -464,13 +556,16 @@
     if (document.visibilityState !== "visible") return;
 
     refreshSettings();
+    settingsRetryMs = 1000;
+    clearTimeout(settingsReconnectTimer);
+    connectSettingsSocket();
 
     if (!socket || socket.readyState === WebSocket.CLOSED) {
       reconnectNow();
     }
   });
 
-  window.SahapFeed = {
+  window.SeyhmusFeed = {
     subscribe,
     updateSettings,
     refreshSettings,
@@ -482,6 +577,7 @@
 
   setupSettingsChannel();
   refreshSettings();
+  connectSettingsSocket();
   connect();
 
   settingsTimer = setInterval(() => {
@@ -493,11 +589,17 @@
     "pagehide",
     () => {
       clearInterval(settingsTimer);
+      clearTimeout(settingsReconnectTimer);
       window.removeEventListener("focus", refreshSettings);
       try {
         settingsChannel?.close();
       } catch {
         // Kanal zaten kapanmış olabilir.
+      }
+      try {
+        settingsSocket?.close();
+      } catch {
+        // Soket zaten kapanmış olabilir.
       }
     },
     { once: true }

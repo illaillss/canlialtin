@@ -1,4 +1,4 @@
-/* Şahap Kuyumcu fiyat ekranı – canlı istemci (SSE) */
+/* Şeyhmus Kuyumcu fiyat ekranı – canlı istemci (SSE) */
 
 const els = {
   statusDot: document.getElementById("statusDot"),
@@ -7,6 +7,9 @@ const els = {
   clock: document.getElementById("clock"),
   screenTitle: document.getElementById("screenTitle"),
   panels: document.getElementById("panels"),
+  announcement: document.getElementById("announcement"),
+  announcementViewport: document.getElementById("announcementViewport"),
+  announcementTrack: document.getElementById("announcementTrack"),
   contactActions: document.getElementById("contactActions"),
   callAction: document.getElementById("callAction"),
   whatsappAction: document.getElementById("whatsappAction"),
@@ -56,6 +59,7 @@ const PRODUCT_NAMES = {
 let snapshot = {
   status: "connecting",
   title: "FİYAT EKRANI",
+  announcement: "",
   phone: "",
   instagram: "",
   x: "",
@@ -65,6 +69,7 @@ let snapshot = {
 };
 let lastDateLabel = "";
 let currentTitle = "";
+let clockDigits = [];
 
 // ---------------------------------------------------------------------------
 // Yardımcılar
@@ -87,9 +92,45 @@ function productName(code) {
 // Saat ve tarih
 // ---------------------------------------------------------------------------
 
+// Saat her saniye değişirken genişliği sabit kalsın diye rakamlar ve iki
+// nokta ayrı, sabit genişlikli hücrelerde gösterilir. Böylece saatin yanındaki
+// iletişim butonları yatay olarak yerinden oynamaz.
+function initClock() {
+  if (!els.clock) return;
+
+  const cells = [];
+  for (let index = 0; index < 8; index += 1) {
+    cells.push(
+      index === 2 || index === 5
+        ? '<span class="clock-sep">:</span>'
+        : '<span class="clock-digit">-</span>'
+    );
+  }
+
+  els.clock.innerHTML = cells.join("");
+  clockDigits = Array.from(els.clock.querySelectorAll(".clock-digit"));
+}
+
 function tickClock() {
   const now = new Date();
-  els.clock.textContent = now.toLocaleTimeString("tr-TR", { hour12: false });
+  const time = now.toLocaleTimeString("tr-TR", { hour12: false });
+
+  if (clockDigits.length === 6) {
+    const parts = time.split(":");
+    const digits = `${(parts[0] || "00").padStart(2, "0").slice(-2)}${(
+      parts[1] || "00"
+    )
+      .padStart(2, "0")
+      .slice(-2)}${(parts[2] || "00").padStart(2, "0").slice(-2)}`;
+
+    for (let index = 0; index < 6; index += 1) {
+      if (clockDigits[index].textContent !== digits[index]) {
+        clockDigits[index].textContent = digits[index];
+      }
+    }
+  } else if (els.clock) {
+    els.clock.textContent = time;
+  }
 
   const label = now.toLocaleDateString("tr-TR", {
     weekday: "long",
@@ -104,6 +145,7 @@ function tickClock() {
   }
 }
 
+initClock();
 tickClock();
 setInterval(tickClock, 1000);
 
@@ -186,6 +228,123 @@ function renderPanels() {
 }
 
 // ---------------------------------------------------------------------------
+// Kayan duyuru şeridi
+// ---------------------------------------------------------------------------
+//
+// Duyuru metni fiyat panellerinin üstünde sağdan sola akar. Kesintisiz döngü
+// için şerit iki özdeş yarımdan oluşur; animasyon toplam genişliğin yarısı
+// kadar (-%50) kaydırılır. Metin boşsa şerit tamamen gizlenir ve düzen normal
+// ekranla birebir aynı kalır.
+
+const ANNOUNCEMENT_SPEED_DESKTOP = 52; // görsel px/sn
+const ANNOUNCEMENT_SPEED_MOBILE = 42;
+
+let currentAnnouncement = "";
+let announcementResizeTimer = null;
+
+function announcementSpeed() {
+  return window.matchMedia("(max-width: 720px)").matches
+    ? ANNOUNCEMENT_SPEED_MOBILE
+    : ANNOUNCEMENT_SPEED_DESKTOP;
+}
+
+function announcementGroupHtml(hidden) {
+  return `<span class="announcement-group"${
+    hidden ? ' aria-hidden="true"' : ""
+  }><span class="announcement-text">${escapeHtml(
+    currentAnnouncement
+  )}</span><span class="announcement-sep" aria-hidden="true">◆</span></span>`;
+}
+
+function layoutAnnouncement() {
+  const { announcement, announcementViewport, announcementTrack } = els;
+  if (!announcement || !announcementViewport || !announcementTrack) return;
+  if (!currentAnnouncement) return;
+
+  const track = announcementTrack;
+  const viewport = announcementViewport;
+
+  // Animasyonu durdurup tek grubun genişliğini ölç; şeridin ekranı kesintisiz
+  // doldurması için her yarıya gereken kopya sayısını hesapla.
+  track.style.animation = "none";
+  track.style.removeProperty("--announcement-duration");
+  track.innerHTML = announcementGroupHtml(false);
+
+  const firstGroup = track.firstElementChild;
+  const baseWidth = firstGroup ? firstGroup.getBoundingClientRect().width : 0;
+  const viewportWidth = viewport.getBoundingClientRect().width;
+  if (!(baseWidth > 0) || !(viewportWidth > 0)) {
+    track.style.removeProperty("animation");
+    return;
+  }
+
+  const copies = Math.max(1, Math.ceil((viewportWidth + 2) / baseWidth));
+
+  let firstHalf = announcementGroupHtml(false);
+  for (let index = 1; index < copies; index += 1) {
+    firstHalf += announcementGroupHtml(true);
+  }
+  const secondHalf = announcementGroupHtml(true).repeat(copies);
+
+  track.innerHTML =
+    `<div class="announcement-half">${firstHalf}</div>` +
+    `<div class="announcement-half" aria-hidden="true">${secondHalf}</div>`;
+
+  const half = track.firstElementChild;
+  const halfWidth = half ? half.getBoundingClientRect().width : 0;
+  if (!(halfWidth > 0)) {
+    track.style.removeProperty("animation");
+    return;
+  }
+
+  // Sabit hız: yarım şerit genişliği / istenen hız = tur süresi.
+  const duration = Math.max(6, halfWidth / announcementSpeed());
+  void track.offsetWidth;
+  track.style.setProperty("--announcement-duration", `${duration.toFixed(2)}s`);
+  track.style.removeProperty("animation");
+}
+
+function renderAnnouncement() {
+  if (!els.announcement || !els.announcementTrack) return;
+
+  const text = String(snapshot.announcement || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text === currentAnnouncement) return;
+
+  currentAnnouncement = text;
+  clearTimeout(announcementResizeTimer);
+
+  if (!text) {
+    els.announcement.hidden = true;
+    els.announcementTrack.innerHTML = "";
+    els.announcementTrack.style.removeProperty("--announcement-duration");
+    els.announcementTrack.style.removeProperty("animation");
+    return;
+  }
+
+  els.announcement.hidden = false;
+  layoutAnnouncement();
+}
+
+window.addEventListener("resize", () => {
+  if (!currentAnnouncement) return;
+  clearTimeout(announcementResizeTimer);
+  announcementResizeTimer = setTimeout(layoutAnnouncement, 120);
+});
+
+if (document.fonts) {
+  document.fonts.ready.then(() => {
+    if (currentAnnouncement) layoutAnnouncement();
+  });
+  document.fonts.addEventListener?.("loadingdone", () => {
+    if (!currentAnnouncement) return;
+    clearTimeout(announcementResizeTimer);
+    announcementResizeTimer = setTimeout(layoutAnnouncement, 80);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Ekran başlığı
 // ---------------------------------------------------------------------------
 
@@ -247,6 +406,7 @@ function renderContactActions() {
 
 function render() {
   renderTitle();
+  renderAnnouncement();
   renderStatus();
   renderContactActions();
   renderPanels();
@@ -257,11 +417,32 @@ function render() {
 // ---------------------------------------------------------------------------
 
 function connectStream() {
-  SahapFeed.subscribe((next) => {
+  SeyhmusFeed.subscribe((next) => {
     snapshot = next;
     render();
   });
 }
+
+// ---------------------------------------------------------------------------
+// Kopyalama ve seçimi engelle (yalnızca fiyat ekranı)
+// ---------------------------------------------------------------------------
+
+function blockScreenCopy(event) {
+  event.preventDefault();
+}
+
+for (const type of ["copy", "cut", "selectstart", "dragstart", "contextmenu"]) {
+  document.addEventListener(type, blockScreenCopy);
+}
+
+document.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+
+  const key = event.key.toLowerCase();
+  if (key === "c" || key === "x" || key === "a") {
+    event.preventDefault();
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Yönetim paneli kısayolu

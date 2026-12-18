@@ -1,12 +1,11 @@
-# Canlı Altın Fiyat Ekranı – Cloudflare Workers + KV
+# Canlı Altın Fiyat Ekranı – Cloudflare Workers + Durable Objects + KV
 
-`https://www.sahapkuyumcu.com/Fiyat-Ekrani` sayfasındaki altın fiyatlarını
-canlı olarak gösteren, yönetim paneli üzerinden başlık, ürün adı, has altın
-ofseti ve TL kâr oranı ayarlanabilen web uygulaması.
+Canlı altın fiyatlarını bir WebSocket akışından alarak gösteren, yönetim paneli
+üzerinden başlık, ürün adı, has altın ofseti ve TL kâr oranı ayarlanabilen web
+uygulaması.
 
-Site Angular ile geliştirilmiş bir uygulamadır; fiyatlar sayfanın HTML'inde
-veya bir REST API'de **bulunmaz**. Veri, sitenin bağlandığı aynı WebSocket
-akışından anlık olarak push edilir:
+Fiyatlar sayfanın HTML'inde veya bir REST API'de **bulunmaz**. Veri, upstream
+WebSocket akışından anlık olarak push edilir:
 
 ```
 wss://sslsocket.aifanet.com/5.250.255.173/14002
@@ -17,11 +16,14 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
 - Statik dosyalar (`public/`) Cloudflare Workers Static Assets ile sunulur.
 - `/api/...` rotaları ve giriş korumalı `/admin` sayfası Worker tarafından
   karşılanır.
-- Ekran ayarları ve kâr oranları **Workers KV** (`env.AYARLAR_KV`) üzerinde
-  saklanır.
-- Tarayıcı, Worker üzerindeki `/ws` WebSocket aktarımına bağlanır. Worker
-  upstream bağlantısını kendi adına açarak ziyaretçilerin IP'sini, Origin'ini
-  ve çerezlerini upstream sunucuya göstermez.
+- Ekran ayarları ve kâr oranları güçlü tutarlı **Durable Object**
+  (`SettingsStore`, `env.SETTINGS_STORE`) üzerinde saklanır. Workers KV
+  (`env.AYARLAR_KV`) yedek/geri dönüş katmanı ve giriş denemesi sayacı için
+  kullanılır.
+- Tarayıcı, Worker üzerindeki `/ws` WebSocket aktarımına ve ayar güncellemeleri
+  için `/ws-settings` WebSocket kanalına bağlanır. Worker upstream bağlantısını
+  kendi adına açarak ziyaretçilerin IP'sini, Origin'ini ve çerezlerini upstream
+  sunucuya göstermez.
 
 ## Özellikler
 
@@ -31,8 +33,12 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
   ikonları (arama, WhatsApp, Instagram, X, Haritalar) başlık ile saat
   arasında tek sıra halinde yatay olarak durur. Hiç buton yoksa üst çubuk
   sade kalır.
-- Yönetim panelinden ekran başlığı, telefon/WhatsApp numarası, Instagram, X
-  ve harita adresleri ile ürün adları düzenlenebilir.
+- Yönetim panelinden ekran başlığı, kayan yazı, telefon/WhatsApp numarası,
+  Instagram, X ve harita adresleri ile ürün adları düzenlenebilir.
+- Yönetim panelindeki **Kayan yazı (duyuru)** alanına girilen metin, fiyat
+  bölümünün üstünde hem mobilde hem masaüstünde sağdan sola, rahat okunacak
+  sabit hızda ve kesintisiz olarak akar. Alan boş bırakılırsa şerit tamamen
+  gizlenir; ekran normal görünümünde kalır.
 - Telefon numarası kaydedildiğinde ana ekranda yalnızca ikonlardan oluşan
   arama ve WhatsApp butonları görünür; numara boşsa bu iki buton gizlenir.
 - Instagram / X adresi kaydedildiğinde ana ekranda gerçek SVG ikonlu
@@ -43,13 +49,25 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
   Haritalar aramasına dönüştürülür. Hiçbir iletişim alanı dolu değilse buton
   grubu tamamen kaybolur.
 - Üst çubuk, paneller ve satır aralıkları kompakt tutulur; mobilde ve
-  masaüstünde sayfa gereksiz aşağı sarkmaz.
+  masaüstünde sayfa gereksiz aşağı sarkmaz. Mobilde iletişim butonları biraz
+  daha büyüktür ve tek sırada kalır.
+- Saat rakamları sabit genişlikli hücrelerde gösterilir; saniye değişince
+  saatin genişliği ve yanındaki iletişim butonları yerinden oynamaz.
+- Fiyat ekranında fareyle metin seçme, kopyalama, sürükleme ve sağ tık menüsü
+  kapalıdır; yönetim paneli ve giriş formu etkilenmez.
+- Fareyle üzerine gelindiğinde renk, kenarlık veya gölge değişimi olmaz;
+  klavye erişilebilirliği için odak (`:focus-visible` / `:focus-within`)
+  stilleri korunur.
 - Has altın için alış/satış ofseti; ürün bazında alıştan düşülecek ve satışa
   eklenecek TL kâr oranları.
-- **Kaydet** butonuyla anında güncelleme: aynı tarayıcıdaki sekmeler
-  `BroadcastChannel`, diğer cihazlar en geç 1 saniye içinde güncellenir.
+- **Kaydet** butonuyla anında güncelleme: değişiklikler güçlü tutarlı Durable
+  Object'e yazılır ve `/ws-settings` WebSocket kanalıyla tüm açık ekranlara
+  anında (hedef ortalama ~50 ms) yayınlanır. Aynı tarayıcıdaki sekmeler ayrıca
+  `BroadcastChannel` ile senkron kalır; `/api/settings` yoklaması 1 saniyelik
+  yedek olarak devam eder.
 - `/api/prices` JSON ve `/api/prices.csv` Excel uyumlu CSV çıktısı.
-- Masaüstünde (1200 px ve üzeri) ekran ve panel %150 ölçekle gösterilir.
+- Masaüstünde (1200 px ve üzeri) ekran ve panel %125 ölçekle gösterilir;
+  başlık, iletişim butonları, kayan yazı ve fiyat panelleri ekrana tam sığar.
 - Fiyat ekranında ticker, `%` / `DEĞİŞİM` sütunu ve “Son güncelleme” yazısı
   gösterilmez.
 - Fiyat akışı `/ws` aktarımı üzerinden gizli bağlantıyla alınır: upstream
@@ -99,8 +117,8 @@ Tarayıcıda açın: **http://localhost:8787**
 Windows'ta `baslat.cmd` dosyasına çift tıklayarak da başlatabilirsiniz;
 bağımlılıklar kurulur, Worker açılır ve tarayıcı otomatik olarak açılır.
 
-Yerel KV verisi `.wrangler/state` altında tutulur ve Worker yeniden
-başlatıldığında korunur. Sıfırdan başlamak için `.wrangler` klasörünü
+Yerel KV ve Durable Object verisi `.wrangler/state` altında tutulur ve Worker
+yeniden başlatıldığında korunur. Sıfırdan başlamak için `.wrangler` klasörünü
 silebilirsiniz.
 
 ## Cloudflare'e dağıtım
@@ -110,9 +128,12 @@ Proje Cloudflare Workers üzerinde yayındadır:
 - **https://canlialtin.org**
 - **https://www.canlialtin.org**
 
-`wrangler.jsonc` içinde Worker adı, gerçek `AYARLAR_KV` namespace kimliği ve
-özel alan adları tanımlıdır. `workers_dev` ve önizleme URL'leri kapalıdır;
-site yalnızca özel alan adlarından sunulur.
+`wrangler.jsonc` içinde Worker adı, gerçek `AYARLAR_KV` namespace kimliği,
+`SettingsStore` Durable Object binding'i/migration'ı ve özel alan adları
+tanımlıdır. `workers_dev` ve önizleme URL'leri kapalıdır; site yalnızca özel
+alan adlarından sunulur. İlk dağıtımda `migrations` içindeki `v1` kaydı
+SQLite tabanlı `SettingsStore` sınıfını oluşturur; depo ilk açıldığında boşsa
+mevcut KV ayarları otomatik olarak depoya kopyalanır.
 
 ### Güncelleme
 
@@ -139,7 +160,9 @@ Wrangler, Worker'ı ve `public/` altındaki statik dosyaları yayınlar.
    ```
 
    Çıktıdaki `id` değerini `wrangler.jsonc` içindeki `kv_namespaces`
-   bölümüne yazın.
+   bölümüne yazın. `SettingsStore` Durable Object'i için ayrıca komut
+   çalıştırmaya gerek yoktur; `durable_objects` ve `migrations` tanımları ilk
+   dağıtımda sınıfı otomatik oluşturur.
 
 3. Yönetim secret'larını tanımlayın:
 
@@ -161,14 +184,16 @@ Wrangler, Worker'ı ve `public/` altındaki statik dosyaları yayınlar.
 
 ### Ayarların ilk değerleri
 
-KV boşken:
+Durable Object deposu ilk kez boş açıldığında:
 
-- Ekran ayarları `ayarlar.json` içeriğinden,
-- Kâr oranları `kar-oranlari.json` içeriğinden (boşsa `ayarlar.json`
-  içindeki `margins` alanından)
+- Ekran ayarları KV'deki `ayarlar` anahtarından (KV de boşsa `ayarlar.json`
+  içeriğinden),
+- Kâr oranları KV'deki `kar-oranlari` anahtarından (yoksa
+  `kar-oranlari.json` veya `ayarlar.json` içindeki `margins` alanından)
 
-okunur. İlk **Kaydet** işleminden sonra değerler KV'ye yazılır ve
-`ayarlar.json` yalnızca yedek/varsayılan olarak kalır.
+okunur ve depoya yazılır. Sonraki tüm okuma/yazmalar Durable Object üzerinden
+yapılır; her kayıt KV'ye de eşlenir. `ayarlar.json` yalnızca yedek/varsayılan
+olarak kalır.
 
 ## Uç noktalar
 
@@ -179,11 +204,11 @@ okunur. İlk **Kaydet** işleminden sonra değerler KV'ye yazılır ve
 | `/admin/login` | GET | Yönetim giriş sayfası |
 | `/api/prices` | GET | Güncel fiyatlar (ayarlar uygulanmış, JSON) |
 | `/api/prices.json` | GET | `/api/prices` ile aynı |
-| `/api/prices.csv` | GET | Excel uyumlu CSV |
-| `/api/settings` | GET | Kayıtlı ekran ayarları |
+| `/api/prices.csv` | GET | Excel uyumlu CSV (`seyhmus-fiyat.csv`) |
+| `/api/settings` | GET | Kayıtlı ekran ayarları (Durable Object) |
 | `/api/ayarlar` | GET | `/api/settings` ile aynı |
 | `/api/ayarlar` | POST | Ayarları kaydet (oturum gerekir) |
-| `/api/kar-oranlari` | GET | Kâr oranları |
+| `/api/kar-oranlari` | GET | Kâr oranları (Durable Object) |
 | `/api/kar-oranlari` | POST | Kâr oranlarını kaydet (oturum gerekir) |
 | `/api/admin/login` | POST | Giriş |
 | `/api/admin/logout` | POST | Çıkış |
@@ -191,6 +216,7 @@ okunur. İlk **Kaydet** işleminden sonra değerler KV'ye yazılır ve
 | `/api/admin/config` | GET | Ayarları oku (oturum gerekir) |
 | `/api/admin/config` | POST | Ayarları kaydet (oturum gerekir) |
 | `/ws` | GET | WebSocket aktarımı: tarayıcıyı upstream fiyat akışına Worker üzerinden bağlar |
+| `/ws-settings` | GET | Ayar WebSocket kanalı: bağlantıda ve her kayıtta güncel ayarları push eder |
 | `/api/stream` | GET | SSE desteklenmez; canlı akış `/ws` WebSocket aktarımından alınır (501) |
 
 JSON örneği:
@@ -199,6 +225,7 @@ JSON örneği:
 {
   "status": "connected",
   "title": "FİYAT EKRANI",
+  "announcement": "",
   "phone": "",
   "instagram": "",
   "x": "",
@@ -231,6 +258,10 @@ Giriş yaptıktan sonra:
 
 - **Fiyat ekranı başlığını** değiştirebilirsiniz. Başlık, **Kaydet**
   butonuna basıldığında ana ekrana ve tarayıcı sekmesine anında yansır.
+- **Kayan yazı (duyuru)** alanına en fazla 160 karakterlik bir duyuru
+  yazabilirsiniz (fazla boşluklar ve satır sonları tek boşluğa indirilir).
+  Kaydettiğinizde metin fiyat panellerinin üstünde sağdan sola akar; boş
+  bırakırsanız şerit gizlenir ve ekran normal görünür.
 - **Telefon / WhatsApp numarası** alanına ülke koduyla bir numara girin
   (ör. `905551112233`). Kaydettiğinizde ana ekranda gerçek telefon ve
   WhatsApp ikonlu küçük yuvarlak butonlar (`tel:+...` ve `https://wa.me/...`)
@@ -260,13 +291,13 @@ Giriş yaptıktan sonra:
   tutarlarını girebilirsiniz:
   - Alışa `100` yazarsanız ürünün alış fiyatı 100 TL düşer.
   - Satışa `150` yazarsanız ürünün satış fiyatı 150 TL artar.
-- Değişiklikler panelin altındaki **Kaydet** butonuyla Workers KV'ye
-  yazılır. Aynı tarayıcıdaki açık sekmeler `BroadcastChannel` ile anında,
-  diğer cihazlar en geç 1 saniyede güncellenir. KV okumaları `cacheTtl: 30`
-  ile yapılır; farklı bölgelerdeki ekranlara yansıma en geç yaklaşık 30
-  saniyeyi bulabilir. Yönetim paneli ekranındaki **Kaydet** sonrası aynı
-  konumdaki isteklerde değişiklik hemen görülür.
-- Masaüstünde (1200 px ve üzeri genişlik) ana ekran ve yönetim paneli %150
+- Değişiklikler panelin altındaki **Kaydet** butonuyla güçlü tutarlı Durable
+  Object deposuna yazılır ve `/ws-settings` WebSocket kanalıyla tüm açık
+  ekranlara anında yayınlanır. Aynı tarayıcıdaki açık sekmeler
+  `BroadcastChannel` ile de senkron kalır; bağlantı koparsa `/api/settings`
+  saniyede bir yoklanır. Kayıtlar KV'ye yedek olarak eşlenir; okuma/yazma
+  kritik yolu KV'nin bölgesel gecikmesine bağlı değildir.
+- Masaüstünde (1200 px ve üzeri genişlik) ana ekran ve yönetim paneli %125
   ölçekle gösterilir.
 
 Hesaplama sırası:
@@ -278,29 +309,38 @@ Hesaplama sırası:
 Kâr uygulanmış fiyatlar `/api/prices` içinde `bid`/`ask`, ham piyasa
 fiyatları `rawBid`/`rawAsk` alanlarında döner.
 
-## Workers KV yapısı
+## Durable Object ve Workers KV yapısı
+
+`SettingsStore` Durable Object'i (SQLite tabanlı, `SETTINGS_STORE` binding'i)
+ayarların ve kâr oranlarının tek doğruluk kaynağıdır ve güçlü tutarlılık
+sağlar. Depo içindeki anahtarlar:
 
 | Anahtar | İçerik |
 | --- | --- |
-| `ayarlar` | Başlık, `phone`, `instagram`, `x`, `maps`, has ofsetleri, ürün adları ve `margins` |
-| `kar-oranlari` | Ürün bazında `bidTL` / `askTL` kâr oranları |
+| `settings` | Başlık, `announcement` (kayan yazı), `phone`, `instagram`, `x`, `maps`, has ofsetleri, ürün adları ve `margins` |
+| `rates` | Ürün bazında `bidTL` / `askTL` kâr oranları |
+
+Workers KV (`AYARLAR_KV`) aşağıdaki anahtarlar için yedek/geri dönüş ve
+yardımcı veri deposu olarak kullanılır:
+
+| Anahtar | İçerik |
+| --- | --- |
+| `ayarlar` | Durable Object'teki ayarların yedek kopyası |
+| `kar-oranlari` | Durable Object'teki kâr oranlarının yedek kopyası |
 | `login-failures/<sha256>` | Giriş denemesi sayacı (15 dakika TTL) |
 
-Ayarlar kaydedilirken `ayarlar` ve `kar-oranlari` anahtarları birlikte
-güncellenir. KV'de kayıt yoksa varsayılanlar proje kökündeki JSON
-dosyalarından okunur.
-
-> Workers KV yazımları bölgeler arasında kısa bir gecikmeyle yayılabilir;
-> okumalarda `cacheTtl: 30` kullanıldığı için farklı bölgelerdeki ekranlara
-> yansıma en geç yaklaşık 30 saniyeyi bulabilir. Her açık ekran saniyede bir
-> `/api/settings` okur; yoğun kullanımda KV okuma kotasını izleyin.
+Ayarlar kaydedilirken Durable Object içindeki `settings` ve `rates` birlikte
+güncellenir, ardından KV'deki `ayarlar` ve `kar-oranlari` anahtarlarına
+eşlenir. Durable Object kullanılamazsa API'ler KV yedeğine düşer. Kayıt
+yoksa varsayılanlar proje kökündeki JSON dosyalarından okunur.
 
 ## Güvenlik
 
 - Yönetim kullanıcı adı, şifresi ve oturum anahtarı yalnızca ortam
   değişkenlerinden / Worker secret'larından okunur; depoda tutulmaz.
-- Oturum çerezi `HttpOnly`, `SameSite=Strict` ve HTTPS'te `Secure` olarak
-  gönderilir. Oturumlar 12 saat geçerlidir ve HMAC-SHA256 ile imzalanır.
+- Oturum çerezi (`seyhmus_admin`) `HttpOnly`, `SameSite=Strict` ve HTTPS'te
+  `Secure` olarak gönderilir. Oturumlar 12 saat geçerlidir ve HMAC-SHA256 ile
+  imzalanır. Çerez adı değiştiği için eski oturumlarda yeniden giriş gerekir.
 - 8 hatalı giriş denemesinden sonra ilgili IP 5 dakika kilitlenir. Sayaç
   Workers KV'de tutulur.
 - Yönetim API'leri oturum çerezi olmadan 401 döndürür.
@@ -318,11 +358,13 @@ dosyalarından okunur.
 │   ├── http.js             # JSON/HTML yanıt yardımcıları
 │   ├── rate-limit.js       # KV tabanlı giriş denemesi sınırı
 │   ├── session.js          # Web Crypto oturum çerezi
-│   └── settings.js         # KV ayarları ve varsayılanlar
+│   ├── settings-store.js   # SettingsStore Durable Object (ayar + WebSocket)
+│   ├── store.js            # Durable Object istemcisi / KV geri dönüşü
+│   └── settings.js         # Ayar doğrulama, KV yedeği ve varsayılanlar
 ├── ayarlar.json            # Varsayılan ekran ayarları
 ├── kar-oranlari.json       # Varsayılan/eski kâr oranları
 ├── fetch-prices.mjs        # Node CLI: tek seferlik fiyat/CSV aracı
-├── wrangler.jsonc          # Worker + Assets + KV yapılandırması
+├── wrangler.jsonc          # Worker + Assets + Durable Objects + KV yapılandırması
 ├── .dev.vars.example       # Yerel secret örneği
 ├── baslat.cmd              # Windows başlatma dosyası
 └── package.json
@@ -352,15 +394,19 @@ doğrudan açılır. Ondalık ayracı virgüldür.
    listesini normalize eder. Değişim formülü `(1 - eski / yeni) * 100`
    şeklindedir; yüzde değeri arayüzde gösterilmez, yalnızca satır
    vurgusunda kullanılır.
-2. `feed.js` her saniye `/api/settings` çağırır; başlık, iletişim/sosyal
-   medya/harita adresleri, ürün adları, has ofsetleri ve TL kârları fiyatlara
-   ve üst çubuktaki ikon butonlara uygulanır.
+2. `feed.js` aynı alan adındaki `/ws-settings` kanalına bağlanır; bağlantı
+   kurulduğunda ve her kayıtta güncel ayarlar Durable Object'ten anında push
+   edilir. Ayrıca her saniye `/api/settings` yedek olarak yoklanır; başlık,
+   iletişim/sosyal medya/harita adresleri, ürün adları, has ofsetleri ve TL
+   kârları fiyatlara ve üst çubuktaki ikon butonlara uygulanır.
 3. Worker, `/api/prices` ve CSV isteklerinde upstream WebSocket'e kısa süreli
    bir bağlantı açar; sonuç 2 saniye önbelleklenir.
 4. `/admin` ve `/api/admin/config` oturum çereziyle korunur; giriş
    `/api/admin/login` üzerinden yapılır.
-5. Ayarlar Workers KV'ye yazılır; KV boşsa `ayarlar.json` ve
-   `kar-oranlari.json` varsayılanları kullanılır.
+5. Ayarlar güçlü tutarlı `SettingsStore` Durable Object'ine yazılır,
+   `/ws-settings` üzerinden yayınlanır ve KV'ye yedek olarak eşlenir. Depo ilk
+   kez boşsa KV'deki kayıtlardan, o da boşsa `ayarlar.json` ve
+   `kar-oranlari.json` varsayılanlarından tohumlanır.
 6. Upstream sunucu, Worker'ın kendi adına açtığı bağlantıyı görür; bağlantının
    tamamen görünmez olması teknik olarak mümkün değildir. Gizleme, ziyaretçi
    IP'si / Origin'i / çerezleri ve tarayıcı parmak izi açısından geçerlidir.
@@ -369,11 +415,11 @@ doğrudan açılır. Ondalık ayracı virgüldür.
 
 - Fiyat akışı herkese açıktır ancak veriler bilgi amaçlıdır; yatırım
   tavsiyesi değildir.
-- Bu proje resmî bir uygulama değildir; `sahapkuyumcu.com` ile bağlantılı
-  değildir. Veriyi kullanırken sitenin kullanım koşullarına ve mevzuata
-  uyunuz.
+- Bu proje resmî bir uygulama değildir; herhangi bir kuyumcu veya fiyat
+  sağlayıcısıyla bağlantılı değildir. Veriyi kullanırken ilgili mevzuata ve
+  kullanım koşullarına uyunuz.
 - Upstream adresi değişirse `wrangler.jsonc` içindeki `UPSTREAM_URL`
   değişkenini veya `fetch-prices.mjs` içindeki `UPSTREAM` sabitini
   güncelleyin.
-- Arayüz, sitenin fiyat ekranındaki koyu tema + altın rengi görünümüne
-  benzetilmiştir; logo ve marka görselleri kullanılmaz.
+- Arayüz koyu tema + altın rengi görünümle tasarlanmıştır; logo ve marka
+  görselleri kullanılmaz.

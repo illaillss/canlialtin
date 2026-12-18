@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Şahap Kuyumcu fiyatlarını WebSocket'ten çeken komut satırı aracı.
+ * Şeyhmus Kuyumcu fiyatlarını WebSocket'ten çeken komut satırı aracı.
  *
  * Kullanım:
  *   node fetch-prices.mjs                  Tek seferlik JSON çıktısı (stdout)

@@ -1,6 +1,7 @@
-// Ekran ayarları ve kâr oranları: Cloudflare Workers KV.
-// KV boşsa proje kökündeki ayarlar.json / kar-oranlari.json varsayılanları
-// kullanılır.
+// Ekran ayarları ve kâr oranları için doğrulama, KV yedeği ve varsayılanlar.
+// Asıl depo SettingsStore Durable Object'idir; KV boşsa veya Durable Object
+// kullanılamazsa proje kökündeki ayarlar.json / kar-oranlari.json
+// varsayılanları kullanılır.
 
 import defaultSettingsJson from "../ayarlar.json";
 import legacyRatesJson from "../kar-oranlari.json";
@@ -9,6 +10,7 @@ export const DEFAULT_TITLE = "FİYAT EKRANI";
 export const HAS_CODE = "GAUTRY";
 export const SETTINGS_KEY = "ayarlar";
 export const RATES_KEY = "kar-oranlari";
+export const MAX_ANNOUNCEMENT_LENGTH = 160;
 
 function clampNumber(value, min, max, fallback = 0) {
   const n = Number(value);
@@ -168,6 +170,19 @@ export function sanitizeMaps(input) {
   return result.length <= 1000 ? result : "";
 }
 
+// Fiyat bölümünün üstünde sağdan sola kayan duyuru metni. Boşsa ekranda
+// şerit hiç görünmez; satır sonları ve fazla boşluklar tek boşluğa indirilir.
+export function sanitizeAnnouncement(input) {
+  if (typeof input !== "string") return "";
+
+  return input
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_ANNOUNCEMENT_LENGTH)
+    .trim();
+}
+
 export function sanitizeSettings(input) {
   const source = input && typeof input === "object" ? input : {};
 
@@ -203,6 +218,7 @@ export function sanitizeSettings(input) {
 
   return {
     title,
+    announcement: sanitizeAnnouncement(source.announcement),
     phone: sanitizePhone(source.phone),
     instagram: sanitizeInstagram(source.instagram),
     x: sanitizeX(source.x),
@@ -261,8 +277,7 @@ function kv(env) {
 
 export async function readSettings(env) {
   try {
-    // KV önbelleğini en aza indir; ayar değişiklikleri diğer bölgelerde
-    // en geç 30 saniye içinde görünür.
+    // KV yalnızca Durable Object tohumlama ve geri dönüş için okunur.
     const stored = await kv(env).get(SETTINGS_KEY, {
       type: "json",
       cacheTtl: 30,

@@ -1,7 +1,7 @@
 // İmzalı, sunucu tarafında durum gerektirmeyen yönetim oturumu.
 // Node 'crypto' yerine Web Crypto kullanır.
 
-export const SESSION_COOKIE = "sahap_admin";
+export const SESSION_COOKIE = "seyhmus_admin";
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 const MAX_AGE_SECONDS = Math.floor(SESSION_TTL_MS / 1000);

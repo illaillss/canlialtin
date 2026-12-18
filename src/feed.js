@@ -193,6 +193,7 @@ export function buildSnapshot(rawPrices, settings) {
   return {
     status: list.length ? "connected" : "reconnecting",
     title: settings.title,
+    announcement: settings.announcement || "",
     phone: settings.phone || "",
     instagram: settings.instagram || "",
     x: settings.x || "",

@@ -19,6 +19,7 @@ const els = {
   contactInstagram: document.getElementById("contactInstagram"),
   contactX: document.getElementById("contactX"),
   contactMaps: document.getElementById("contactMaps"),
+  announcement: document.getElementById("announcement"),
   logout: document.getElementById("logout"),
   panels: document.getElementById("adminPanels"),
 };
@@ -63,6 +64,7 @@ let snapshot = { status: "connecting", title: "FİYAT EKRANI", lastUpdate: null,
 let prices = [];
 let settings = {
   title: "FİYAT EKRANI",
+  announcement: "",
   phone: "",
   instagram: "",
   x: "",
@@ -107,6 +109,7 @@ function productName(code) {
 function copySettings(value) {
   return {
     title: value.title,
+    announcement: value.announcement || "",
     phone: value.phone || "",
     instagram: value.instagram || "",
     x: value.x || "",
@@ -157,6 +160,7 @@ function applyServerSettings(data) {
   if (!data) return;
   settings = {
     title: data.title || "FİYAT EKRANI",
+    announcement: data.announcement || "",
     phone: data.phone || "",
     instagram: data.instagram || "",
     x: data.x || "",
@@ -449,6 +453,9 @@ function syncInputsFromSettings() {
   if (active !== els.contactMaps) {
     els.contactMaps.value = settings.maps || "";
   }
+  if (active !== els.announcement) {
+    els.announcement.value = settings.announcement || "";
+  }
   if (active !== els.hasBidOffset) {
     els.hasBidOffset.value = amountValue(settings.hasBidOffset);
   }
@@ -517,9 +524,10 @@ async function saveSettings() {
   const revisionAtSave = settingsRevision;
   const previousSettings = savedSettings
     ? copySettings(savedSettings)
-    : copySettings(SahapFeed.getSettings());
+    : copySettings(SeyhmusFeed.getSettings());
   const payload = {
     title: settings.title,
+    announcement: settings.announcement || "",
     phone: settings.phone || "",
     instagram: settings.instagram || "",
     x: settings.x || "",
@@ -532,7 +540,7 @@ async function saveSettings() {
 
   // Kaydet'e basıldığı an aynı tarayıcıdaki sekmelere yayınla.
   // Sunucu kaydı arka planda tamamlanır.
-  SahapFeed.updateSettings(payload, { broadcast: true });
+  SeyhmusFeed.updateSettings(payload, { broadcast: true });
 
   try {
     const res = await fetch("/api/admin/config", {
@@ -550,7 +558,7 @@ async function saveSettings() {
     const data = await res.json();
     const serverSettings = data.settings;
     savedSettings = copySettings(serverSettings);
-    SahapFeed.updateSettings(serverSettings, { broadcast: true });
+    SeyhmusFeed.updateSettings(serverSettings, { broadcast: true });
 
     // Kullanıcı kayıt sürerken yazmaya devam ettiyse sunucunun eski cevabıyla
     // yeni girdileri ezme; değişiklikler kaydedilmemiş olarak kalır.
@@ -566,7 +574,7 @@ async function saveSettings() {
     }
   } catch {
     // Sunucu kaydı başarısızsa ekranda kalan geçici değerleri geri al.
-    SahapFeed.updateSettings(previousSettings, { broadcast: true });
+    SeyhmusFeed.updateSettings(previousSettings, { broadcast: true });
     if (revisionAtSave === settingsRevision) {
       applyServerSettings(previousSettings);
       syncInputsFromSettings();
@@ -595,7 +603,7 @@ function updatePrices(list) {
 }
 
 function connectStream() {
-  SahapFeed.subscribe((next) => {
+  SeyhmusFeed.subscribe((next) => {
     snapshot = next;
     updatePrices(snapshot.prices || []);
   });
@@ -627,6 +635,11 @@ els.contactX.addEventListener("input", () => {
 
 els.contactMaps.addEventListener("input", () => {
   settings.maps = els.contactMaps.value;
+  markDirty();
+});
+
+els.announcement.addEventListener("input", () => {
+  settings.announcement = els.announcement.value;
   markDirty();
 });
 
@@ -705,7 +718,7 @@ async function loadConfig() {
     const data = await res.json();
     applyServerSettings(data);
     savedSettings = copySettings(settings);
-    SahapFeed.updateSettings(data);
+    SeyhmusFeed.updateSettings(data);
     syncInputsFromSettings();
     updateHasPreview();
     for (const code of refs.keys()) updateRow(code);

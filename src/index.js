@@ -2,7 +2,8 @@
 //
 // Statik dosyalar public/ altından env.ASSETS ile, API rotaları ve
 // oturum korumalı yönetim sayfaları bu Worker tarafından sunulur.
-// Ayarlar ve kâr oranları env.AYARLAR_KV üzerinde saklanır.
+// Ayarlar ve kâr oranları güçlü tutarlı SettingsStore Durable Object'inde
+// saklanır; Workers KV yedek/geri dönüş katmanı olarak kullanılır.
 
 import {
   corsPreflight,
@@ -27,12 +28,16 @@ import {
   secureEqual,
   sessionCookie,
 } from "./session.js";
+import { SettingsStore } from "./settings-store.js";
 import {
-  readRates,
-  readSettings,
-  writeRates,
-  writeSettings,
-} from "./settings.js";
+  getRates,
+  getSettings,
+  getSettingsStoreStub,
+  saveRates,
+  saveSettings as persistSettings,
+} from "./store.js";
+
+export { SettingsStore };
 
 export default {
   async fetch(request, env) {
@@ -42,6 +47,10 @@ export default {
     try {
       if (path === "/ws") {
         return await handleWebSocket(request, env);
+      }
+
+      if (path === "/ws-settings") {
+        return await handleSettingsWebSocket(request, env);
       }
 
       if (path.startsWith("/api/")) {
@@ -167,6 +176,26 @@ async function handleWebSocket(request, env) {
   });
 }
 
+async function handleSettingsWebSocket(request, env) {
+  if (request.method.toUpperCase() !== "GET") {
+    return text("Yalnızca GET desteklenir", 405, { Allow: "GET" });
+  }
+
+  const upgrade = (request.headers.get("Upgrade") || "").toLowerCase();
+  if (upgrade !== "websocket") {
+    return text("WebSocket yükseltmesi gerekli", 426, {
+      Upgrade: "websocket",
+    });
+  }
+
+  const stub = getSettingsStoreStub(env);
+  if (!stub) {
+    return text("Ayar akışı yapılandırılmamış", 503);
+  }
+
+  return stub.fetch(request);
+}
+
 // ---------------------------------------------------------------------------
 // API
 // ---------------------------------------------------------------------------
@@ -178,7 +207,7 @@ async function handleApi(request, env, path) {
 
   if (path === "/api/settings" || path === "/api/ayarlar") {
     if (method === "GET") {
-      const settings = await readSettings(env);
+      const settings = await getSettings(env);
       return json(settings, 200, { "Access-Control-Allow-Origin": "*" });
     }
 
@@ -197,7 +226,7 @@ async function handleApi(request, env, path) {
   if (path === "/api/prices" || path === "/api/prices.json") {
     if (method !== "GET") return methodNotAllowed("GET");
 
-    const settings = await readSettings(env);
+    const settings = await getSettings(env);
     let raw = [];
 
     try {
@@ -214,7 +243,7 @@ async function handleApi(request, env, path) {
   if (path === "/api/prices.csv") {
     if (method !== "GET") return methodNotAllowed("GET");
 
-    const settings = await readSettings(env);
+    const settings = await getSettings(env);
     let raw = [];
 
     try {
@@ -229,7 +258,7 @@ async function handleApi(request, env, path) {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="sahap-fiyat.csv"',
+        "Content-Disposition": 'attachment; filename="seyhmus-fiyat.csv"',
         "Cache-Control": "no-store",
         "Access-Control-Allow-Origin": "*",
         "X-Content-Type-Options": "nosniff",
@@ -239,7 +268,7 @@ async function handleApi(request, env, path) {
 
   if (path === "/api/kar-oranlari") {
     if (method === "GET") {
-      const rates = await readRates(env);
+      const rates = await getRates(env);
       return json(rates, 200, { "Access-Control-Allow-Origin": "*" });
     }
 
@@ -261,7 +290,7 @@ async function handleApi(request, env, path) {
           body.margins && typeof body.margins === "object"
             ? body.margins
             : body;
-        const result = await writeRates(env, input);
+        const result = await saveRates(env, input);
 
         return json({ ok: true, ...result });
       } catch (error) {
@@ -375,7 +404,7 @@ async function handleApi(request, env, path) {
     }
 
     if (method === "GET") {
-      return json(await readSettings(env));
+      return json(await getSettings(env));
     }
 
     if (method === "POST") {
@@ -411,7 +440,7 @@ async function saveSettings(request, env) {
   }
 
   try {
-    const settings = await writeSettings(env, body);
+    const settings = await persistSettings(env, body);
     return json({ ok: true, settings });
   } catch (error) {
     console.error("[admin/config] Kaydedilemedi:", error?.message || error);

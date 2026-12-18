@@ -162,10 +162,6 @@
   cursor: pointer;
 }
 
-.toggle-password:hover {
-  color: var(--gold-soft);
-}
-
 .login-error {
   margin: 0;
   padding: 10px 12px;
@@ -193,10 +189,6 @@
   transition: filter 0.15s ease, opacity 0.15s ease;
 }
 
-.login-submit:hover {
-  filter: brightness(1.06);
-}
-
 .login-submit:disabled {
   opacity: 0.65;
   cursor: default;
@@ -218,11 +210,6 @@
   font-size: 11.5px;
   letter-spacing: 0.04em;
   text-decoration: none;
-}
-
-.login-back:hover {
-  color: var(--gold-soft);
-  text-decoration: underline;
 }
 
 @media (max-width: 430px) {
