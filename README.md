@@ -66,8 +66,9 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
   `BroadcastChannel` ile senkron kalır; `/api/settings` yoklaması 1 saniyelik
   yedek olarak devam eder.
 - `/api/prices` JSON ve `/api/prices.csv` Excel uyumlu CSV çıktısı.
-- Masaüstünde (1200 px ve üzeri) ekran ve panel %130 ölçekle gösterilir;
-  başlık, iletişim butonları, kayan yazı ve fiyat panelleri ekrana tam sığar.
+- Masaüstünde (1200 px ve üzeri) ana ekran, pencere boyutuna göre %130–%380
+  arasında ölçeklenir; yönetim paneli %130 ölçekle gösterilir. Başlık, iletişim
+  butonları, kayan yazı ve fiyat panelleri ekrana tam sığar.
 - Fiyat ekranında ticker, `%` / `DEĞİŞİM` sütunu ve “Son güncelleme” yazısı
   gösterilmez.
 - Fiyat akışı `/ws` aktarımı üzerinden gizli bağlantıyla alınır: upstream
@@ -297,8 +298,9 @@ Giriş yaptıktan sonra:
   `BroadcastChannel` ile de senkron kalır; bağlantı koparsa `/api/settings`
   saniyede bir yoklanır. Kayıtlar KV'ye yedek olarak eşlenir; okuma/yazma
   kritik yolu KV'nin bölgesel gecikmesine bağlı değildir.
-- Masaüstünde (1200 px ve üzeri genişlik) ana ekran ve yönetim paneli %130
-  ölçekle gösterilir.
+- Masaüstünde (1200 px ve üzeri genişlik) ana ekran, pencere genişliği ve
+  yüksekliğine göre %130–%380 arasında ölçeklenir; yönetim paneli %130 ölçekle
+  gösterilir.
 
 Hesaplama sırası:
 
