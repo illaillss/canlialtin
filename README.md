@@ -258,10 +258,10 @@ Giriş yaptıktan sonra:
 
 - **Fiyat ekranı başlığını** değiştirebilirsiniz. Başlık, **Kaydet**
   butonuna basıldığında ana ekrana ve tarayıcı sekmesine anında yansır.
-- **Kayan yazı (duyuru)** alanına en fazla 160 karakterlik bir duyuru
-  yazabilirsiniz (fazla boşluklar ve satır sonları tek boşluğa indirilir).
-  Kaydettiğinizde metin fiyat panellerinin üstünde sağdan sola akar; boş
-  bırakırsanız şerit gizlenir ve ekran normal görünür.
+- **Kayan yazı (duyuru)** alanına istediğiniz uzunlukta bir duyuru
+  yazabilirsiniz; karakter sınırı yoktur (fazla boşluklar ve satır sonları tek
+  boşluğa indirilir). Kaydettiğinizde metin fiyat panellerinin üstünde sağdan
+  sola akar; boş bırakırsanız şerit gizlenir ve ekran normal görünür.
 - **Telefon / WhatsApp numarası** alanına ülke koduyla bir numara girin
   (ör. `905551112233`). Kaydettiğinizde ana ekranda gerçek telefon ve
   WhatsApp ikonlu küçük yuvarlak butonlar (`tel:+...` ve `https://wa.me/...`)

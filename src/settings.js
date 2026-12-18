@@ -10,7 +10,6 @@ export const DEFAULT_TITLE = "FİYAT EKRANI";
 export const HAS_CODE = "GAUTRY";
 export const SETTINGS_KEY = "ayarlar";
 export const RATES_KEY = "kar-oranlari";
-export const MAX_ANNOUNCEMENT_LENGTH = 160;
 
 function clampNumber(value, min, max, fallback = 0) {
   const n = Number(value);
@@ -172,14 +171,13 @@ export function sanitizeMaps(input) {
 
 // Fiyat bölümünün üstünde sağdan sola kayan duyuru metni. Boşsa ekranda
 // şerit hiç görünmez; satır sonları ve fazla boşluklar tek boşluğa indirilir.
+// Karakter/uzunluk sınırı yoktur.
 export function sanitizeAnnouncement(input) {
   if (typeof input !== "string") return "";
 
   return input
     .replace(/[\u0000-\u001f\u007f]+/g, " ")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, MAX_ANNOUNCEMENT_LENGTH)
     .trim();
 }
 
