@@ -21,9 +21,11 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
   (`env.AYARLAR_KV`) yedek/geri dönüş katmanı ve giriş denemesi sayacı için
   kullanılır.
 - Tarayıcı, Worker üzerindeki `/ws` WebSocket aktarımına ve ayar güncellemeleri
-  için `/ws-settings` WebSocket kanalına bağlanır. Worker upstream bağlantısını
-  kendi adına açarak ziyaretçilerin IP'sini, Origin'ini ve çerezlerini upstream
-  sunucuya göstermez.
+  için `/ws-settings` WebSocket kanalına bağlanır. `/ws` istekleri tek bir
+  `PriceHub` Durable Object örneğine (`env.PRICE_HUB`, `global-price-hub`)
+  yönlendirilir; `PriceHub` upstream WebSocket'ine tek bağlantı açar ve gelen
+  fiyatları tüm bağlı ziyaretçilere dağıtır. Ziyaretçilerin IP, Origin ve
+  çerezleri upstream sunucuya gösterilmez.
 
 ## Özellikler
 
@@ -71,9 +73,12 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
   butonları, kayan yazı ve fiyat panelleri ekrana tam sığar.
 - Fiyat ekranında ticker, `%` / `DEĞİŞİM` sütunu ve “Son güncelleme” yazısı
   gösterilmez.
-- Fiyat akışı `/ws` aktarımı üzerinden gizli bağlantıyla alınır: upstream
-  sunucu yalnızca Cloudflare Worker bağlantısını görür, ziyaretçinin
-  kimliğini ve site adresini görmez.
+- Fiyat akışı `/ws` aktarımı üzerinden gizli bağlantıyla alınır: tüm
+  ziyaretçiler aynı `PriceHub` Durable Object'i üzerinden upstream'e açılan tek
+  bağlantıyı paylaşır; upstream sunucu yalnızca Cloudflare Worker bağlantısını
+  görür, ziyaretçinin kimliğini ve site adresini görmez. Yeni bağlanan ekranlara
+  son fiyat mesajı beklemeden iletilir; upstream koparsa bağlantı otomatik
+  yenilenir.
 
 ## Gereksinimler
 
@@ -130,11 +135,12 @@ Proje Cloudflare Workers üzerinde yayındadır:
 - **https://www.canlialtin.org**
 
 `wrangler.jsonc` içinde Worker adı, gerçek `AYARLAR_KV` namespace kimliği,
-`SettingsStore` Durable Object binding'i/migration'ı ve özel alan adları
-tanımlıdır. `workers_dev` ve önizleme URL'leri kapalıdır; site yalnızca özel
-alan adlarından sunulur. İlk dağıtımda `migrations` içindeki `v1` kaydı
-SQLite tabanlı `SettingsStore` sınıfını oluşturur; depo ilk açıldığında boşsa
-mevcut KV ayarları otomatik olarak depoya kopyalanır.
+`SettingsStore` ve `PriceHub` Durable Object binding'leri/migration'ları ve özel
+alan adları tanımlıdır. `workers_dev` ve önizleme URL'leri kapalıdır; site
+yalnızca özel alan adlarından sunulur. `migrations` içindeki `v1` kaydı SQLite
+tabanlı `SettingsStore` sınıfını, `v2` kaydı SQLite tabanlı `PriceHub` sınıfını
+oluşturur; depo ilk açıldığında boşsa mevcut KV ayarları otomatik olarak depoya
+kopyalanır.
 
 ### Güncelleme
 
@@ -161,9 +167,9 @@ Wrangler, Worker'ı ve `public/` altındaki statik dosyaları yayınlar.
    ```
 
    Çıktıdaki `id` değerini `wrangler.jsonc` içindeki `kv_namespaces`
-   bölümüne yazın. `SettingsStore` Durable Object'i için ayrıca komut
-   çalıştırmaya gerek yoktur; `durable_objects` ve `migrations` tanımları ilk
-   dağıtımda sınıfı otomatik oluşturur.
+   bölümüne yazın. `SettingsStore` ve `PriceHub` Durable Object'leri için ayrıca
+   komut çalıştırmaya gerek yoktur; `durable_objects` ve `migrations` tanımları
+   ilk dağıtımda sınıfları otomatik oluşturur.
 
 3. Yönetim secret'larını tanımlayın:
 
@@ -216,7 +222,7 @@ olarak kalır.
 | `/api/admin/session` | GET | Oturum durumu |
 | `/api/admin/config` | GET | Ayarları oku (oturum gerekir) |
 | `/api/admin/config` | POST | Ayarları kaydet (oturum gerekir) |
-| `/ws` | GET | WebSocket aktarımı: tarayıcıyı upstream fiyat akışına Worker üzerinden bağlar |
+| `/ws` | GET | WebSocket aktarımı: isteği tekil `PriceHub` Durable Object'ine yönlendirir; upstream'e tek bağlantı açıp fiyatları tüm bağlı ekranlara dağıtır |
 | `/ws-settings` | GET | Ayar WebSocket kanalı: bağlantıda ve her kayıtta güncel ayarları push eder |
 | `/api/stream` | GET | SSE desteklenmez; canlı akış `/ws` WebSocket aktarımından alınır (501) |
 
@@ -336,6 +342,14 @@ güncellenir, ardından KV'deki `ayarlar` ve `kar-oranlari` anahtarlarına
 eşlenir. Durable Object kullanılamazsa API'ler KV yedeğine düşer. Kayıt
 yoksa varsayılanlar proje kökündeki JSON dosyalarından okunur.
 
+`PriceHub` Durable Object'i (SQLite tabanlı, `PRICE_HUB` binding'i) `/ws`
+isteklerini `global-price-hub` adlı tek örnekte toplar. Bağlı ziyaretçileri
+bellekte bir `Set` içinde tutar, upstream WebSocket'ine tek bağlantı açar ve
+gelen her mesajı `lastMessage` olarak saklayıp tüm istemcilere dağıtır. Yeni
+bağlanan istemciye son mesaj hemen gönderilir; upstream bağlantısı koparsa en az
+bir istemci varken 1 saniye sonra yeniden bağlanılır; son istemci ayrıldığında
+upstream bağlantısı kapatılır.
+
 ## Güvenlik
 
 - Yönetim kullanıcı adı, şifresi ve oturum anahtarı yalnızca ortam
@@ -358,6 +372,7 @@ yoksa varsayılanlar proje kökündeki JSON dosyalarından okunur.
 │   ├── index.js            # Worker girişi, yönlendirme, API rotaları
 │   ├── feed.js             # Upstream WebSocket anlık görüntüsü ve CSV
 │   ├── http.js             # JSON/HTML yanıt yardımcıları
+│   ├── price-hub.js        # PriceHub Durable Object (tek upstream bağlantısı)
 │   ├── rate-limit.js       # KV tabanlı giriş denemesi sınırı
 │   ├── session.js          # Web Crypto oturum çerezi
 │   ├── settings-store.js   # SettingsStore Durable Object (ayar + WebSocket)
@@ -389,13 +404,14 @@ doğrudan açılır. Ondalık ayracı virgüldür.
 
 ## Nasıl çalışıyor?
 
-1. Tarayıcıdaki `feed.js`, aynı alan adındaki `/ws` ucuna bağlanır. Worker
-   upstream WebSocket akışına kendi adına bağlanır ve gelen mesajları
-   tarayıcıya aktarır; istemcinin IP, Origin ve çerez bilgilerini upstream'e
-   göndermez, istemciden gelen mesajları da iletmez. `feed.js` gelen fiyat
-   listesini normalize eder. Değişim formülü `(1 - eski / yeni) * 100`
-   şeklindedir; yüzde değeri arayüzde gösterilmez, yalnızca satır
-   vurgusunda kullanılır.
+1. Tarayıcıdaki `feed.js`, aynı alan adındaki `/ws` ucuna bağlanır. Worker bu
+   isteği `env.PRICE_HUB.idFromName("global-price-hub")` ile tekil `PriceHub`
+   Durable Object'ine yönlendirir. `PriceHub` upstream WebSocket akışına tek
+   bağlantı açar ve gelen mesajları tüm bağlı ekranlara dağıtır; istemcilerin
+   IP, Origin ve çerez bilgilerini upstream'e göndermez, istemciden gelen
+   mesajları da iletmez. `feed.js` gelen fiyat listesini normalize eder.
+   Değişim formülü `(1 - eski / yeni) * 100` şeklindedir; yüzde değeri
+   arayüzde gösterilmez, yalnızca satır vurgusunda kullanılır.
 2. `feed.js` aynı alan adındaki `/ws-settings` kanalına bağlanır; bağlantı
    kurulduğunda ve her kayıtta güncel ayarlar Durable Object'ten anında push
    edilir. Ayrıca her saniye `/api/settings` yedek olarak yoklanır; başlık,

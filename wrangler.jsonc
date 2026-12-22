@@ -25,19 +25,30 @@
     }
   ],
 
-  // Ekran ayarları ve kâr oranları için güçlü tutarlı Durable Object.
+  // Ekran ayarları ve kâr oranları için güçlü tutarlı SettingsStore;
+  // canlı fiyat akışı için upstream'e tek bağlantı açan tekil PriceHub.
   "durable_objects": {
     "bindings": [
       {
         "name": "SETTINGS_STORE",
         "class_name": "SettingsStore"
+      },
+      {
+        "name": "PRICE_HUB",
+        "class_name": "PriceHub"
       }
     ]
   },
+  // v1 yayında SettingsStore için uygulandı; yeni sınıf ayrı bir migration
+  // etiketiyle (v2) eklenir. İki sınıf da SQLite tabanlıdır (ücretsiz plan uyumlu).
   "migrations": [
     {
       "tag": "v1",
       "new_sqlite_classes": ["SettingsStore"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["PriceHub"]
     }
   ],
 

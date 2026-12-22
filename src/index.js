@@ -4,6 +4,8 @@
 // oturum korumalı yönetim sayfaları bu Worker tarafından sunulur.
 // Ayarlar ve kâr oranları güçlü tutarlı SettingsStore Durable Object'inde
 // saklanır; Workers KV yedek/geri dönüş katmanı olarak kullanılır.
+// Canlı fiyat akışı (/ws) tekil PriceHub Durable Object'i üzerinden
+// upstream'e tek bağlantı açılarak tüm ziyaretçilere dağıtılır.
 
 import {
   corsPreflight,
@@ -14,7 +16,8 @@ import {
   redirect,
   text,
 } from "./http.js";
-import { buildCsv, buildSnapshot, fetchRawPrices, upstreamUrl } from "./feed.js";
+import { buildCsv, buildSnapshot, fetchRawPrices } from "./feed.js";
+import { PriceHub } from "./price-hub.js";
 import {
   clearLoginFailures,
   getLoginRetryAfter,
@@ -37,7 +40,7 @@ import {
   saveSettings as persistSettings,
 } from "./store.js";
 
-export { SettingsStore };
+export { PriceHub, SettingsStore };
 
 export default {
   async fetch(request, env) {
@@ -46,7 +49,7 @@ export default {
 
     try {
       if (path === "/ws") {
-        return await handleWebSocket(request, env);
+        return await handlePriceWebSocket(request, env);
       }
 
       if (path === "/ws-settings") {
@@ -69,111 +72,23 @@ export default {
 // ---------------------------------------------------------------------------
 //
 // Tarayıcı doğrudan upstream sunucuya bağlanmaz; kendi Worker'ımızdaki /ws
-// ucuna bağlanır. Worker upstream'e yeni bir bağlantı açar ve istemcinin IP,
-// Origin, çerez gibi hiçbir bilgisini aktarmaz. Böylece upstream tarafı
+// ucuna bağlanır. /ws istekleri tek bir PriceHub Durable Object örneğine
+// ("global-price-hub") yönlendirilir. PriceHub upstream'e tek bağlantı açar
+// ve gelen mesajları tüm bağlı ziyaretçilere dağıtır; istemcinin IP, Origin,
+// çerez gibi hiçbir bilgisini upstream'e aktarmaz. Böylece upstream tarafı
 // ziyaretçilerin kimliğini ve site adresini görmez (yalnızca Cloudflare
 // üzerinden gelen bir bağlantı görür). Akış tek yönlüdür: istemciden gelen
 // mesajlar upstream'e iletilmez.
 
-function upstreamFetchUrl(env) {
-  const url = new URL(upstreamUrl(env));
-
-  if (url.protocol === "wss:") url.protocol = "https:";
-  else if (url.protocol === "ws:") url.protocol = "http:";
-
-  return url.toString();
-}
-
-function closeQuietly(socket, code = 1000) {
-  if (!socket) return;
-
-  try {
-    if (socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CONNECTING) {
-      return;
-    }
-    if (socket.readyState === WebSocket.OPEN) {
-      socket.close(code);
-    }
-  } catch {
-    try {
-      socket.close();
-    } catch {
-      // Bağlantı zaten kapanmış olabilir.
-    }
-  }
-}
-
-async function handleWebSocket(request, env) {
-  if (request.method.toUpperCase() !== "GET") {
-    return text("Yalnızca GET desteklenir", 405, { Allow: "GET" });
+async function handlePriceWebSocket(request, env) {
+  if (!env?.PRICE_HUB) {
+    return text("Fiyat akışı yapılandırılmamış", 503);
   }
 
-  const upgrade = (request.headers.get("Upgrade") || "").toLowerCase();
-  if (upgrade !== "websocket") {
-    return text("WebSocket yükseltmesi gerekli", 426, {
-      Upgrade: "websocket",
-    });
-  }
-
-  let upstreamResponse;
-  try {
-    upstreamResponse = await fetch(upstreamFetchUrl(env), {
-      headers: { Upgrade: "websocket" },
-    });
-  } catch (error) {
-    console.error("[ws] Upstream bağlanamadı:", error?.message || error);
-    return text("Fiyat akışına bağlanılamadı", 502);
-  }
-
-  const upstream = upstreamResponse.webSocket;
-  if (!upstream) {
-    return text("Fiyat akışına bağlanılamadı", 502);
-  }
-
-  const pair = new WebSocketPair();
-  const client = pair[0];
-  const server = pair[1];
-
-  server.accept();
-  upstream.accept();
-
-  upstream.addEventListener("message", (event) => {
-    try {
-      if (server.readyState === WebSocket.OPEN) {
-        server.send(event.data);
-      }
-    } catch {
-      closeQuietly(server, 1011);
-    }
-  });
-
-  upstream.addEventListener("close", (event) => {
-    const code =
-      Number.isInteger(event.code) &&
-      event.code >= 1000 &&
-      event.code < 5000 &&
-      ![1004, 1005, 1006, 1015].includes(event.code)
-        ? event.code
-        : 1000;
-    closeQuietly(server, code);
-  });
-
-  upstream.addEventListener("error", () => {
-    closeQuietly(server, 1011);
-  });
-
-  server.addEventListener("close", () => {
-    closeQuietly(upstream, 1000);
-  });
-
-  server.addEventListener("error", () => {
-    closeQuietly(upstream, 1011);
-  });
-
-  return new Response(null, {
-    status: 101,
-    webSocket: client,
-  });
+  const stub = env.PRICE_HUB.get(
+    env.PRICE_HUB.idFromName("global-price-hub")
+  );
+  return stub.fetch(request);
 }
 
 async function handleSettingsWebSocket(request, env) {
