@@ -80,14 +80,60 @@ export default {
 // üzerinden gelen bir bağlantı görür). Akış tek yönlüdür: istemciden gelen
 // mesajlar upstream'e iletilmez.
 
+const PRICE_HUB_ORIGIN = "https://price-hub.internal";
+
+function getPriceHubStub(env) {
+  if (!env?.PRICE_HUB) return null;
+
+  return env.PRICE_HUB.get(
+    env.PRICE_HUB.idFromName("global-price-hub")
+  );
+}
+
+async function broadcastSettingsToPriceHub(env, settings) {
+  const stub = getPriceHubStub(env);
+  if (!stub || !settings) return;
+
+  try {
+    const response = await stub.fetch(
+      `${PRICE_HUB_ORIGIN}/internal/broadcast-settings`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      }
+    );
+
+    if (!response.ok) {
+      let detail = "";
+      try {
+        detail = await response.text();
+      } catch {
+        // Yanıt gövdesi okunamadı.
+      }
+      console.error(
+        `[price-hub] Ayar yayını başarısız (HTTP ${response.status})${
+          detail ? `: ${detail.slice(0, 200)}` : ""
+        }`
+      );
+      return;
+    }
+
+    await response.text();
+  } catch (error) {
+    console.error(
+      "[price-hub] Ayar yayını iletilemedi:",
+      error?.message || error
+    );
+  }
+}
+
 async function handlePriceWebSocket(request, env) {
-  if (!env?.PRICE_HUB) {
+  const stub = getPriceHubStub(env);
+  if (!stub) {
     return text("Fiyat akışı yapılandırılmamış", 503);
   }
 
-  const stub = env.PRICE_HUB.get(
-    env.PRICE_HUB.idFromName("global-price-hub")
-  );
   return stub.fetch(request);
 }
 
@@ -206,6 +252,7 @@ async function handleApi(request, env, path) {
             ? body.margins
             : body;
         const result = await saveRates(env, input);
+        await broadcastSettingsToPriceHub(env, result.settings);
 
         return json({ ok: true, ...result });
       } catch (error) {
@@ -356,6 +403,7 @@ async function saveSettings(request, env) {
 
   try {
     const settings = await persistSettings(env, body);
+    await broadcastSettingsToPriceHub(env, settings);
     return json({ ok: true, settings });
   } catch (error) {
     console.error("[admin/config] Kaydedilemedi:", error?.message || error);

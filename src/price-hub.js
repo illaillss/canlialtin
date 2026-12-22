@@ -5,8 +5,12 @@
 // önbelleğe alıp bağlı tüm istemcilere dağıtır. Upstream bağlantısı
 // koparsa ve en az bir istemci varsa 1 saniye sonra yeniden bağlanır;
 // son istemci ayrıldığında upstream bağlantısı kapatılır.
+//
+// Ayrıca Worker'daki ayar kaydetme rotaları /internal/broadcast-settings
+// üzerinden güncel ayarları buraya iletir; ayarlar fiyat akışıyla aynı /ws
+// kanalından { type: "settings", data: settings } biçiminde dağıtılır.
 
-import { text } from "./http.js";
+import { json, text } from "./http.js";
 import { upstreamUrl } from "./feed.js";
 
 const RECONNECT_DELAY_MS = 1000;
@@ -50,9 +54,16 @@ export class PriceHub {
     this.upstreamPromise = null;
     this.reconnectTimer = null;
     this.lastMessage = null;
+    this.lastSettings = null;
   }
 
   async fetch(request) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/internal/broadcast-settings") {
+      return this.handleBroadcastSettings(request);
+    }
+
     if (request.method.toUpperCase() !== "GET") {
       return text("Yalnızca GET desteklenir", 405, { Allow: "GET" });
     }
@@ -80,9 +91,13 @@ export class PriceHub {
       closeQuietly(server, 1011);
     });
 
-    // Yeni ziyaretçiye son bilinen fiyat mesajını beklemeden gönder.
+    // Yeni ziyaretçiye son bilinen fiyat ve ayar mesajlarını beklemeden gönder.
     if (this.lastMessage !== null) {
       this.sendToClient(server, this.lastMessage);
+    }
+
+    if (this.lastSettings !== null) {
+      this.sendToClient(server, this.settingsMessage());
     }
 
     this.ensureUpstream();
@@ -91,6 +106,40 @@ export class PriceHub {
       status: 101,
       webSocket: client,
     });
+  }
+
+  settingsMessage() {
+    return JSON.stringify({
+      type: "settings",
+      data: this.lastSettings,
+    });
+  }
+
+  async handleBroadcastSettings(request) {
+    const method = request.method.toUpperCase();
+    if (method !== "POST" && method !== "PUT") {
+      return json(
+        { ok: false, error: "Yöntem desteklenmiyor" },
+        405,
+        { Allow: "POST, PUT" }
+      );
+    }
+
+    let settings;
+    try {
+      settings = await request.json();
+    } catch {
+      return json({ ok: false, error: "Geçersiz JSON" }, 400);
+    }
+
+    if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+      return json({ ok: false, error: "Geçersiz ayarlar" }, 400);
+    }
+
+    this.lastSettings = settings;
+    this.broadcast(this.settingsMessage());
+
+    return json({ ok: true, clients: this.clients.size });
   }
 
   sendToClient(client, message) {

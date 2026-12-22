@@ -1,8 +1,9 @@
 /* Ortak canlı fiyat istemcisi.
  * Tarayıcı kendi Worker'ındaki /ws WebSocket aktarımına bağlanır; Worker
  * upstream akışına kendi adına bağlanır. Ekran ve yönetim paneli aynı anlık
- * görüntüyü kullanır. Ayarlar /ws-settings üzerinden anında push edilir;
- * /api/settings yoklaması yedek olarak devam eder.
+ * görüntüyü kullanır. Fiyat ve ayar mesajları aynı /ws kanalından gelir;
+ * /api/settings yalnızca ilk açılışta ve bağlantı koptuğunda seyrek yedek
+ * olarak okunur.
  */
 
 (function () {
@@ -17,10 +18,7 @@
 
   const HAS_CODE = "GAUTRY";
   const SETTINGS_CHANNEL = "seyhmus-settings-v1";
-  const SETTINGS_POLL_MS = 1000;
-  const SETTINGS_WS_URL = `${
-    location.protocol === "https:" ? "wss:" : "ws:"
-  }//${location.host}/ws-settings`;
+  const SETTINGS_FALLBACK_MS = 30000;
 
   const fallbackSettings = {
     title: "FİYAT EKRANI",
@@ -43,11 +41,10 @@
   let socket = null;
   let retryMs = 1000;
   let reconnectTimer = null;
-  let settingsTimer = null;
+  let socketOpenedBefore = false;
+  let settingsFallbackTimer = null;
   let settingsChannel = null;
-  let settingsSocket = null;
-  let settingsRetryMs = 1000;
-  let settingsReconnectTimer = null;
+  let settingsPushVersion = 0;
 
   const listeners = new Set();
   const previousAsk = new Map();
@@ -325,15 +322,16 @@
         const message = event.data;
         if (!message || message.type !== "settings" || !message.settings) return;
 
-        settings = normalizeSettings(message.settings);
-        emit();
+        applyRemoteSettings(message.settings, { push: true });
       };
     } catch {
       settingsChannel = null;
     }
   }
 
-  function applyRemoteSettings(input) {
+  function applyRemoteSettings(input, { push = false } = {}) {
+    if (push) settingsPushVersion += 1;
+
     const next = normalizeSettings(input);
     if (settingsEqual(next, settings)) return false;
 
@@ -343,80 +341,52 @@
   }
 
   async function refreshSettings() {
+    const versionAtStart = settingsPushVersion;
+
     try {
       const response = await fetch("/api/settings", { cache: "no-store" });
       if (!response.ok) return;
       const data = await response.json();
+
+      // İstek sürerken /ws veya BroadcastChannel'dan daha yeni ayar geldiyse
+      // eski HTTP cevabıyla üzerine yazma.
+      if (settingsPushVersion !== versionAtStart) return;
+
       applyRemoteSettings(data);
     } catch {
       // Ayarlar alınamazsa mevcut değerlerle devam et.
     }
   }
 
-  function scheduleSettingsReconnect() {
-    clearTimeout(settingsReconnectTimer);
-    const delay = settingsRetryMs;
-    settingsRetryMs = Math.min(settingsRetryMs * 2, 10000);
-    settingsReconnectTimer = setTimeout(connectSettingsSocket, delay);
+  function stopSettingsFallback() {
+    if (settingsFallbackTimer === null) return;
+
+    clearTimeout(settingsFallbackTimer);
+    settingsFallbackTimer = null;
   }
 
-  function connectSettingsSocket() {
-    clearTimeout(settingsReconnectTimer);
+  // Yalnızca /ws bağlantısı kopukken devreye giren seyrek yedek kontrol.
+  // Bağlantı açıkken ayarlar /ws üzerinden anlık gelir; polling yapılmaz.
+  function scheduleSettingsFallback() {
+    if (settingsFallbackTimer !== null) return;
 
-    if (typeof WebSocket !== "function") return;
-    if (
-      settingsSocket &&
-      (settingsSocket.readyState === WebSocket.OPEN ||
-        settingsSocket.readyState === WebSocket.CONNECTING)
-    ) {
-      return;
-    }
+    settingsFallbackTimer = setTimeout(async () => {
+      settingsFallbackTimer = null;
 
-    let ws;
-    try {
-      ws = new WebSocket(SETTINGS_WS_URL);
-    } catch {
-      scheduleSettingsReconnect();
-      return;
-    }
+      if (socket && socket.readyState === WebSocket.OPEN) return;
 
-    settingsSocket = ws;
-
-    ws.onopen = () => {
-      if (settingsSocket !== ws) return;
-      settingsRetryMs = 1000;
-    };
-
-    ws.onmessage = (event) => {
-      if (settingsSocket !== ws) return;
-
-      let message;
-      try {
-        message = JSON.parse(event.data);
-      } catch {
-        return;
+      if (document.visibilityState === "visible") {
+        await refreshSettings();
       }
 
-      if (!message || message.type !== "settings" || !message.settings) return;
-      applyRemoteSettings(message.settings);
-    };
-
-    ws.onerror = () => {
-      try {
-        ws.close();
-      } catch {
-        // Bağlantı zaten kapanmış olabilir.
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        scheduleSettingsFallback();
       }
-    };
-
-    ws.onclose = () => {
-      if (settingsSocket !== ws) return;
-      settingsSocket = null;
-      scheduleSettingsReconnect();
-    };
+    }, SETTINGS_FALLBACK_MS);
   }
 
   function updateSettings(input, options = {}) {
+    settingsPushVersion += 1;
     settings = normalizeSettings(input);
     emit();
 
@@ -429,14 +399,7 @@
     }
   }
 
-  function parseMessage(raw) {
-    let data;
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      return null;
-    }
-
+  function parsePriceList(data) {
     if (!Array.isArray(data)) return null;
 
     const next = [];
@@ -497,23 +460,62 @@
       emit();
     }
 
+    let ws;
     try {
-      socket = new WebSocket(UPSTREAM);
+      ws = new WebSocket(UPSTREAM);
     } catch {
       status = "reconnecting";
       emit();
+      scheduleSettingsFallback();
       scheduleReconnect();
       return;
     }
+    socket = ws;
 
-    socket.onopen = () => {
+    ws.onopen = () => {
+      if (socket !== ws) return;
+
       retryMs = 1000;
       status = "connected";
+      stopSettingsFallback();
+
+      // Yeniden bağlanışta kaçırılmış ayar olabilir; tek seferlik yedek tazeleme.
+      if (socketOpenedBefore) {
+        refreshSettings();
+      }
+      socketOpenedBefore = true;
+
       emit();
     };
 
-    socket.onmessage = (event) => {
-      const next = parseMessage(event.data);
+    ws.onmessage = (event) => {
+      if (socket !== ws) return;
+
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+
+      // PriceHub ayar mesajı: { type: "settings", data: settings }
+      if (
+        data &&
+        typeof data === "object" &&
+        !Array.isArray(data) &&
+        data.type === "settings"
+      ) {
+        const nextSettings =
+          data.data && typeof data.data === "object"
+            ? data.data
+            : data.settings && typeof data.settings === "object"
+              ? data.settings
+              : null;
+        if (nextSettings) applyRemoteSettings(nextSettings, { push: true });
+        return;
+      }
+
+      const next = parsePriceList(data);
       if (!next) return;
 
       rawPrices = next;
@@ -522,18 +524,21 @@
       emit();
     };
 
-    socket.onerror = () => {
+    ws.onerror = () => {
       try {
-        socket?.close();
+        ws.close();
       } catch {
         // Bağlantı zaten kapanmış olabilir.
       }
     };
 
-    socket.onclose = () => {
+    ws.onclose = () => {
+      if (socket !== ws) return;
+
       socket = null;
       status = "reconnecting";
       emit();
+      scheduleSettingsFallback();
       scheduleReconnect();
     };
   }
@@ -542,21 +547,15 @@
     retryMs = 1000;
     clearTimeout(reconnectTimer);
     connect();
-
-    settingsRetryMs = 1000;
-    clearTimeout(settingsReconnectTimer);
-    connectSettingsSocket();
   }
 
   window.addEventListener("online", reconnectNow);
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
+    if (socket && socket.readyState === WebSocket.OPEN) return;
 
     refreshSettings();
-    settingsRetryMs = 1000;
-    clearTimeout(settingsReconnectTimer);
-    connectSettingsSocket();
 
     if (!socket || socket.readyState === WebSocket.CLOSED) {
       reconnectNow();
@@ -575,29 +574,16 @@
 
   setupSettingsChannel();
   refreshSettings();
-  connectSettingsSocket();
   connect();
 
-  settingsTimer = setInterval(() => {
-    if (document.visibilityState === "visible") refreshSettings();
-  }, SETTINGS_POLL_MS);
-
-  window.addEventListener("focus", refreshSettings);
   window.addEventListener(
     "pagehide",
     () => {
-      clearInterval(settingsTimer);
-      clearTimeout(settingsReconnectTimer);
-      window.removeEventListener("focus", refreshSettings);
+      stopSettingsFallback();
       try {
         settingsChannel?.close();
       } catch {
         // Kanal zaten kapanmış olabilir.
-      }
-      try {
-        settingsSocket?.close();
-      } catch {
-        // Soket zaten kapanmış olabilir.
       }
     },
     { once: true }

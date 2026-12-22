@@ -20,12 +20,13 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
   (`SettingsStore`, `env.SETTINGS_STORE`) üzerinde saklanır. Workers KV
   (`env.AYARLAR_KV`) yedek/geri dönüş katmanı ve giriş denemesi sayacı için
   kullanılır.
-- Tarayıcı, Worker üzerindeki `/ws` WebSocket aktarımına ve ayar güncellemeleri
-  için `/ws-settings` WebSocket kanalına bağlanır. `/ws` istekleri tek bir
-  `PriceHub` Durable Object örneğine (`env.PRICE_HUB`, `global-price-hub`)
-  yönlendirilir; `PriceHub` upstream WebSocket'ine tek bağlantı açar ve gelen
-  fiyatları tüm bağlı ziyaretçilere dağıtır. Ziyaretçilerin IP, Origin ve
-  çerezleri upstream sunucuya gösterilmez.
+- Tarayıcı, Worker üzerindeki `/ws` WebSocket aktarımına bağlanır; fiyatlar ve
+  ayar güncellemeleri aynı kanaldan gelir. `/ws` istekleri tek bir `PriceHub`
+  Durable Object örneğine (`env.PRICE_HUB`, `global-price-hub`) yönlendirilir;
+  `PriceHub` upstream WebSocket'ine tek bağlantı açar, gelen fiyatları ve ayar
+  mesajlarını tüm bağlı ziyaretçilere dağıtır. Ziyaretçilerin IP, Origin ve
+  çerezleri upstream sunucuya gösterilmez. `/ws-settings` kanalı eski
+  istemcilerle uyumluluk için çalışmaya devam eder.
 
 ## Özellikler
 
@@ -63,10 +64,11 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
 - Has altın için alış/satış ofseti; ürün bazında alıştan düşülecek ve satışa
   eklenecek TL kâr oranları.
 - **Kaydet** butonuyla anında güncelleme: değişiklikler güçlü tutarlı Durable
-  Object'e yazılır ve `/ws-settings` WebSocket kanalıyla tüm açık ekranlara
-  anında (hedef ortalama ~50 ms) yayınlanır. Aynı tarayıcıdaki sekmeler ayrıca
-  `BroadcastChannel` ile senkron kalır; `/api/settings` yoklaması 1 saniyelik
-  yedek olarak devam eder.
+  Object'e yazılır, `/ws` kanalına `{ "type": "settings", "data": ... }`
+  biçiminde hemen iletilir ve bağlı tüm açık ekranlara anında yayınlanır. Aynı
+  tarayıcıdaki sekmeler ayrıca `BroadcastChannel` ile senkron kalır;
+  `/api/settings` yalnızca ilk açılışta ve `/ws` bağlantısı kopukken seyrek
+  (30 saniyelik) yedek olarak okunur.
 - `/api/prices` JSON ve `/api/prices.csv` Excel uyumlu CSV çıktısı.
 - Masaüstünde (1200 px ve üzeri) ana ekran, pencere boyutuna göre %130–%380
   arasında ölçeklenir; yönetim paneli %130 ölçekle gösterilir. Başlık, iletişim
@@ -77,8 +79,8 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
   ziyaretçiler aynı `PriceHub` Durable Object'i üzerinden upstream'e açılan tek
   bağlantıyı paylaşır; upstream sunucu yalnızca Cloudflare Worker bağlantısını
   görür, ziyaretçinin kimliğini ve site adresini görmez. Yeni bağlanan ekranlara
-  son fiyat mesajı beklemeden iletilir; upstream koparsa bağlantı otomatik
-  yenilenir.
+  son fiyat ve ayar mesajları beklemeden iletilir; upstream koparsa bağlantı
+  otomatik yenilenir.
 
 ## Gereksinimler
 
@@ -212,7 +214,7 @@ olarak kalır.
 | `/api/prices` | GET | Güncel fiyatlar (ayarlar uygulanmış, JSON) |
 | `/api/prices.json` | GET | `/api/prices` ile aynı |
 | `/api/prices.csv` | GET | Excel uyumlu CSV (`seyhmus-fiyat.csv`) |
-| `/api/settings` | GET | Kayıtlı ekran ayarları (Durable Object) |
+| `/api/settings` | GET | Kayıtlı ekran ayarları (Durable Object); ilk açılış/bağlantı kopması yedeği ve dış okumalar için |
 | `/api/ayarlar` | GET | `/api/settings` ile aynı |
 | `/api/ayarlar` | POST | Ayarları kaydet (oturum gerekir) |
 | `/api/kar-oranlari` | GET | Kâr oranları (Durable Object) |
@@ -222,8 +224,8 @@ olarak kalır.
 | `/api/admin/session` | GET | Oturum durumu |
 | `/api/admin/config` | GET | Ayarları oku (oturum gerekir) |
 | `/api/admin/config` | POST | Ayarları kaydet (oturum gerekir) |
-| `/ws` | GET | WebSocket aktarımı: isteği tekil `PriceHub` Durable Object'ine yönlendirir; upstream'e tek bağlantı açıp fiyatları tüm bağlı ekranlara dağıtır |
-| `/ws-settings` | GET | Ayar WebSocket kanalı: bağlantıda ve her kayıtta güncel ayarları push eder |
+| `/ws` | GET | WebSocket aktarımı: isteği tekil `PriceHub` Durable Object'ine yönlendirir; upstream'e tek bağlantı açıp fiyatları ve ayar mesajlarını (`{ "type": "settings", "data": ... }`) tüm bağlı ekranlara dağıtır |
+| `/ws-settings` | GET | Eski ayar WebSocket kanalı (uyumluluk için): bağlantıda ve her kayıtta `SettingsStore`'dan güncel ayarları push eder; ön yüz artık kullanmaz |
 | `/api/stream` | GET | SSE desteklenmez; canlı akış `/ws` WebSocket aktarımından alınır (501) |
 
 JSON örneği:
@@ -299,11 +301,12 @@ Giriş yaptıktan sonra:
   - Alışa `100` yazarsanız ürünün alış fiyatı 100 TL düşer.
   - Satışa `150` yazarsanız ürünün satış fiyatı 150 TL artar.
 - Değişiklikler panelin altındaki **Kaydet** butonuyla güçlü tutarlı Durable
-  Object deposuna yazılır ve `/ws-settings` WebSocket kanalıyla tüm açık
-  ekranlara anında yayınlanır. Aynı tarayıcıdaki açık sekmeler
-  `BroadcastChannel` ile de senkron kalır; bağlantı koparsa `/api/settings`
-  saniyede bir yoklanır. Kayıtlar KV'ye yedek olarak eşlenir; okuma/yazma
-  kritik yolu KV'nin bölgesel gecikmesine bağlı değildir.
+  Object deposuna yazılır ve `/ws` WebSocket kanalı üzerinden
+  `{ "type": "settings", "data": ... }` mesajıyla tüm açık ekranlara anında
+  yayınlanır. Aynı tarayıcıdaki açık sekmeler `BroadcastChannel` ile de senkron
+  kalır; `/api/settings` yalnızca sayfa açılışında bir kez ve `/ws` bağlantısı
+  kopukken 30 saniyede bir yedek olarak okunur. Kayıtlar KV'ye yedek olarak
+  eşlenir; okuma/yazma kritik yolu KV'nin bölgesel gecikmesine bağlı değildir.
 - Masaüstünde (1200 px ve üzeri genişlik) ana ekran, pencere genişliği ve
   yüksekliğine göre %130–%380 arasında ölçeklenir; yönetim paneli %130 ölçekle
   gösterilir.
@@ -345,10 +348,16 @@ yoksa varsayılanlar proje kökündeki JSON dosyalarından okunur.
 `PriceHub` Durable Object'i (SQLite tabanlı, `PRICE_HUB` binding'i) `/ws`
 isteklerini `global-price-hub` adlı tek örnekte toplar. Bağlı ziyaretçileri
 bellekte bir `Set` içinde tutar, upstream WebSocket'ine tek bağlantı açar ve
-gelen her mesajı `lastMessage` olarak saklayıp tüm istemcilere dağıtır. Yeni
-bağlanan istemciye son mesaj hemen gönderilir; upstream bağlantısı koparsa en az
-bir istemci varken 1 saniye sonra yeniden bağlanılır; son istemci ayrıldığında
-upstream bağlantısı kapatılır.
+gelen her fiyat mesajını `lastMessage` olarak saklayıp tüm istemcilere dağıtır.
+Worker'daki ayar kaydetme rotaları (`/api/ayarlar`, `/api/admin/config`,
+`/api/kar-oranlari`) ayarları `SettingsStore`'a ve KV'ye yazdıktan sonra güncel
+ayar JSON'unu `PriceHub` örneğindeki `/internal/broadcast-settings` dahili ucuna
+iletir; `PriceHub` bunu `lastSettings` olarak saklar ve bağlı tüm istemcilere
+`{ "type": "settings", "data": settings }` biçiminde hemen dağıtır. Yeni
+bağlanan istemciye `lastMessage` (fiyatlar) ve `lastSettings` (ayarlar) varsa
+beklemeden gönderilir; upstream bağlantısı koparsa en az bir istemci varken 1
+saniye sonra yeniden bağlanılır; son istemci ayrıldığında upstream bağlantısı
+kapatılır. Ayar yayını upstream bağlantısı açmaz.
 
 ## Güvenlik
 
@@ -372,10 +381,10 @@ upstream bağlantısı kapatılır.
 │   ├── index.js            # Worker girişi, yönlendirme, API rotaları
 │   ├── feed.js             # Upstream WebSocket anlık görüntüsü ve CSV
 │   ├── http.js             # JSON/HTML yanıt yardımcıları
-│   ├── price-hub.js        # PriceHub Durable Object (tek upstream bağlantısı)
+│   ├── price-hub.js        # PriceHub Durable Object (tek upstream + ayar yayını)
 │   ├── rate-limit.js       # KV tabanlı giriş denemesi sınırı
 │   ├── session.js          # Web Crypto oturum çerezi
-│   ├── settings-store.js   # SettingsStore Durable Object (ayar + WebSocket)
+│   ├── settings-store.js   # SettingsStore Durable Object (ayar deposu + /ws-settings)
 │   ├── store.js            # Durable Object istemcisi / KV geri dönüşü
 │   └── settings.js         # Ayar doğrulama, KV yedeği ve varsayılanlar
 ├── ayarlar.json            # Varsayılan ekran ayarları
@@ -412,19 +421,22 @@ doğrudan açılır. Ondalık ayracı virgüldür.
    mesajları da iletmez. `feed.js` gelen fiyat listesini normalize eder.
    Değişim formülü `(1 - eski / yeni) * 100` şeklindedir; yüzde değeri
    arayüzde gösterilmez, yalnızca satır vurgusunda kullanılır.
-2. `feed.js` aynı alan adındaki `/ws-settings` kanalına bağlanır; bağlantı
-   kurulduğunda ve her kayıtta güncel ayarlar Durable Object'ten anında push
-   edilir. Ayrıca her saniye `/api/settings` yedek olarak yoklanır; başlık,
+2. `feed.js` aynı `/ws` bağlantısında iki tür mesajı ayırt eder: upstream fiyat
+   dizilerini ve `{ "type": "settings", "data": ... }` ayar mesajlarını. Başlık,
    iletişim/sosyal medya/harita adresleri, ürün adları, has ofsetleri ve TL
-   kârları fiyatlara ve üst çubuktaki ikon butonlara uygulanır.
+   kârları ayar mesajı geldiğinde fiyatlara ve üst çubuktaki ikon butonlara
+   anında uygulanır. Sayfa açılışında bir kez `/api/settings` okunur; `/ws`
+   bağlantısı açıkken polling yapılmaz, bağlantı kopukken 30 saniyelik seyrek
+   yedek devreye girer.
 3. Worker, `/api/prices` ve CSV isteklerinde upstream WebSocket'e kısa süreli
    bir bağlantı açar; sonuç 2 saniye önbelleklenir.
 4. `/admin` ve `/api/admin/config` oturum çereziyle korunur; giriş
    `/api/admin/login` üzerinden yapılır.
-5. Ayarlar güçlü tutarlı `SettingsStore` Durable Object'ine yazılır,
-   `/ws-settings` üzerinden yayınlanır ve KV'ye yedek olarak eşlenir. Depo ilk
-   kez boşsa KV'deki kayıtlardan, o da boşsa `ayarlar.json` ve
-   `kar-oranlari.json` varsayılanlarından tohumlanır.
+5. Ayarlar güçlü tutarlı `SettingsStore` Durable Object'ine yazılır, KV'ye
+   yedek olarak eşlenir ve `PriceHub` üzerinden `/ws` kanalına
+   `{ "type": "settings", "data": ... }` olarak iletilir. Depo ilk kez boşsa
+   KV'deki kayıtlardan, o da boşsa `ayarlar.json` ve `kar-oranlari.json`
+   varsayılanlarından tohumlanır.
 6. Upstream sunucu, Worker'ın kendi adına açtığı bağlantıyı görür; bağlantının
    tamamen görünmez olması teknik olarak mümkün değildir. Gizleme, ziyaretçi
    IP'si / Origin'i / çerezleri ve tarayıcı parmak izi açısından geçerlidir.
