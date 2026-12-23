@@ -57,7 +57,11 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
 - Saat rakamları sabit genişlikli hücrelerde gösterilir; saniye değişince
   saatin genişliği ve yanındaki iletişim butonları yerinden oynamaz.
 - Fiyat ekranında fareyle metin seçme, kopyalama, sürükleme ve sağ tık menüsü
-  kapalıdır; yönetim paneli ve giriş formu etkilenmez.
+  kapalıdır. F12, Ctrl+Shift+I/J/C/K, Ctrl+U ve Ctrl+S gibi geliştirici
+  araçları/kaynak görüntüleme kısayolları da caydırıcı olarak engellenir;
+  bunlar gerçek bir güvenlik önlemi değildir ve tarayıcı menüsü, önceden
+  açılmış DevTools veya harici araçlarla aşılabilir. Yönetim paneli ve giriş
+  formu etkilenmez.
 - Fareyle üzerine gelindiğinde renk, kenarlık veya gölge değişimi olmaz;
   klavye erişilebilirliği için odak (`:focus-visible` / `:focus-within`)
   stilleri korunur.
@@ -369,6 +373,12 @@ kapatılır. Ayar yayını upstream bağlantısı açmaz.
 - 8 hatalı giriş denemesinden sonra ilgili IP 5 dakika kilitlenir. Sayaç
   Workers KV'de tutulur.
 - Yönetim API'leri oturum çerezi olmadan 401 döndürür.
+- `/ws` yalnızca aynı kaynaktan veya izinli alan adlarından
+  (`https://canlialtin.org`, `https://www.canlialtin.org`; yerel geliştirmede
+  loopback adresleri) gelen ve `Origin` başlığı taşıyan WebSocket
+  yükseltmelerini kabul eder; diğer istekler 403 döner. Bu, tarayıcıdaki başka
+  sitelerin aktarımı sayfalarına gömmesini engeller; tarayıcı geliştirici
+  araçlarında görünen adresi gizlemez.
 - `/admin` ve `/admin/login` sayfaları Worker tarafından korunur;
   `public/admin.html` doğrudan istendiğinde `/admin` adresine yönlendirilir.
 

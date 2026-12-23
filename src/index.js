@@ -128,10 +128,83 @@ async function broadcastSettingsToPriceHub(env, settings) {
   }
 }
 
+const ALLOWED_WS_ORIGINS = new Set([
+  "https://canlialtin.org",
+  "https://www.canlialtin.org",
+]);
+
+function isLoopbackHostname(hostname) {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]" ||
+    hostname === "::1"
+  );
+}
+
+// Tarayıcılar WebSocket el sıkışmasında Origin başlığı gönderir. Yalnızca
+// kendi alan adlarımızı ve aynı kaynağı (yerel geliştirme dahil) kabul etmek,
+// /ws aktarımının başka sitelerden sayfa içine gömülmesini engeller.
+function isAllowedWebSocketOrigin(request) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return false;
+
+  let originUrl;
+  try {
+    originUrl = new URL(origin);
+  } catch {
+    return false;
+  }
+
+  if (originUrl.protocol !== "https:" && originUrl.protocol !== "http:") {
+    return false;
+  }
+
+  if (ALLOWED_WS_ORIGINS.has(originUrl.origin)) return true;
+
+  let requestUrl;
+  try {
+    requestUrl = new URL(request.url);
+  } catch {
+    return false;
+  }
+
+  const requestHost = request.headers.get("Host") || requestUrl.host;
+  if (
+    originUrl.protocol === requestUrl.protocol &&
+    (originUrl.host === requestUrl.host || originUrl.host === requestHost)
+  ) {
+    return true;
+  }
+
+  // Yerel geliştirmede localhost <-> 127.0.0.1 farkını aynı portla tolere et.
+  return (
+    isLoopbackHostname(originUrl.hostname) &&
+    isLoopbackHostname(requestUrl.hostname) &&
+    originUrl.port === requestUrl.port
+  );
+}
+
 async function handlePriceWebSocket(request, env) {
   const stub = getPriceHubStub(env);
   if (!stub) {
     return text("Fiyat akışı yapılandırılmamış", 503);
+  }
+
+  const method = request.method.toUpperCase();
+  if (method !== "GET") {
+    return text("Yalnızca GET desteklenir", 405, { Allow: "GET" });
+  }
+
+  const upgrade = (request.headers.get("Upgrade") || "").toLowerCase();
+  if (upgrade !== "websocket") {
+    return text("WebSocket yükseltmesi gerekli", 426, {
+      Upgrade: "websocket",
+    });
+  }
+
+  if (!isAllowedWebSocketOrigin(request)) {
+    return text("Bu kaynaktan bağlantıya izin verilmiyor", 403);
   }
 
   return stub.fetch(request);

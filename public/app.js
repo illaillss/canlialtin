@@ -444,6 +444,36 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+// Geliştirici araçları ve kaynak görüntüleme kısayollarını caydırıcı olarak
+// engelle. Bu yalnızca meraklı kullanıcıları yavaşlatır; tarayıcı menüsü,
+// önceden açılmış DevTools veya harici araçlarla aşılabilir.
+document.addEventListener("keydown", (event) => {
+  const key = (event.key || "").toLowerCase();
+  const code = event.code || "";
+  const modifier = event.ctrlKey || event.metaKey;
+
+  const blocked =
+    key === "f12" ||
+    code === "F12" ||
+    key === "contextmenu" ||
+    code === "ContextMenu" ||
+    (modifier &&
+      event.shiftKey &&
+      ["KeyI", "KeyJ", "KeyC", "KeyK"].includes(code)) ||
+    (event.metaKey &&
+      event.altKey &&
+      ["KeyI", "KeyJ", "KeyC", "KeyU"].includes(code)) ||
+    (modifier &&
+      !event.altKey &&
+      !event.shiftKey &&
+      ["KeyU", "KeyS"].includes(code));
+
+  if (!blocked) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+});
+
 // ---------------------------------------------------------------------------
 // Yönetim paneli kısayolu
 // ---------------------------------------------------------------------------
