@@ -199,6 +199,7 @@ export function buildSnapshot(rawPrices, settings) {
     x: settings.x || "",
     maps: settings.maps || "",
     names: settings.names,
+    footnotes: settings.footnotes || {},
     lastUpdate: list.length ? new Date().toISOString() : null,
     prices: applySettings(list, settings),
   };

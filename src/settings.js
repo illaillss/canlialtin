@@ -8,6 +8,11 @@ import legacyRatesJson from "../kar-oranlari.json";
 
 export const DEFAULT_TITLE = "FİYAT EKRANI";
 export const HAS_CODE = "GAUTRY";
+export const BILEZIK_CODE = "BILEZIK22";
+export const DEFAULT_BILEZIK_BID_MULTIPLIER = 0.908;
+export const DEFAULT_BILEZIK_ASK_MULTIPLIER = 0.93;
+export const FOOTNOTE_MAX_LENGTH = 120;
+export const MULTIPLIER_MAX = 1000;
 export const SETTINGS_KEY = "ayarlar";
 export const RATES_KEY = "kar-oranlari";
 
@@ -15,6 +20,58 @@ function clampNumber(value, min, max, fallback = 0) {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
+}
+
+export function sanitizeMultiplier(value, fallback) {
+  if (value === null || value === undefined) return fallback;
+  const text = String(value).trim().replace(",", ".");
+  if (!text) return fallback;
+
+  const n = Number(text);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(MULTIPLIER_MAX, Math.max(0, n));
+}
+
+export function sanitizeBilezik(input) {
+  const source =
+    input && typeof input === "object" && !Array.isArray(input) ? input : {};
+
+  return {
+    bidMultiplier: sanitizeMultiplier(
+      source.bidMultiplier,
+      DEFAULT_BILEZIK_BID_MULTIPLIER
+    ),
+    askMultiplier: sanitizeMultiplier(
+      source.askMultiplier,
+      DEFAULT_BILEZIK_ASK_MULTIPLIER
+    ),
+  };
+}
+
+export function sanitizeFootnotes(input) {
+  const footnotes = {};
+
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return footnotes;
+  }
+
+  for (const [code, value] of Object.entries(input)) {
+    if (typeof value !== "string") continue;
+
+    const key = String(code).slice(0, 40);
+    if (!key) continue;
+
+    const footnote = value
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, FOOTNOTE_MAX_LENGTH)
+      .trim();
+
+    if (footnote) footnotes[key] = footnote;
+  }
+
+  return footnotes;
 }
 
 export function sanitizeMargins(input) {
@@ -225,6 +282,8 @@ export function sanitizeSettings(input) {
     hasAskOffset,
     margins: sanitizeMargins(source.margins),
     names,
+    bilezik: sanitizeBilezik(source.bilezik),
+    footnotes: sanitizeFootnotes(source.footnotes),
   };
 }
 
@@ -232,19 +291,49 @@ export function fallbackSettings() {
   return sanitizeSettings(defaultSettingsJson);
 }
 
+function buildBilezikFromHas(hasPrice, bilezikSettings) {
+  const bilezik = sanitizeBilezik(bilezikSettings);
+  const bid = Math.max(0, hasPrice.bid * bilezik.bidMultiplier);
+  const ask = Math.max(0, hasPrice.ask * bilezik.askMultiplier);
+
+  return {
+    code: BILEZIK_CODE,
+    category: hasPrice.category || "KUYUMCU",
+    description: "22 Ayar Bilezik",
+    bid: Number(bid.toFixed(4)),
+    ask: Number(ask.toFixed(4)),
+    rawBid: hasPrice.bid,
+    rawAsk: hasPrice.ask,
+    hasBidOffset: 0,
+    hasAskOffset: 0,
+    bidTL: 0,
+    askTL: 0,
+    time: hasPrice.time ?? null,
+    change: Number(hasPrice.change) || 0,
+    synthetic: true,
+    baseBid: hasPrice.bid,
+    baseAsk: hasPrice.ask,
+    bidMultiplier: bilezik.bidMultiplier,
+    askMultiplier: bilezik.askMultiplier,
+  };
+}
+
 export function applySettings(rawPrices, sourceSettings) {
   const list = Array.isArray(rawPrices) ? rawPrices : [];
+  const settings = sourceSettings && typeof sourceSettings === "object"
+    ? sourceSettings
+    : {};
 
-  return list.map((price) => {
+  const adjusted = list.map((price) => {
     const hasBidAdjustment =
-      price.code === HAS_CODE ? Number(sourceSettings.hasBidOffset) || 0 : 0;
+      price.code === HAS_CODE ? Number(settings.hasBidOffset) || 0 : 0;
     const hasAskAdjustment =
-      price.code === HAS_CODE ? Number(sourceSettings.hasAskOffset) || 0 : 0;
+      price.code === HAS_CODE ? Number(settings.hasAskOffset) || 0 : 0;
 
     const baseBid = price.bid + hasBidAdjustment;
     const baseAsk = price.ask + hasAskAdjustment;
 
-    const margin = sourceSettings.margins?.[price.code] || {
+    const margin = settings.margins?.[price.code] || {
       bidTL: 0,
       askTL: 0,
     };
@@ -264,6 +353,22 @@ export function applySettings(rawPrices, sourceSettings) {
       askTL: Number(margin.askTL) || 0,
     };
   });
+
+  const hasIndex = adjusted.findIndex((price) => price.code === HAS_CODE);
+  if (
+    hasIndex === -1 ||
+    adjusted.some((price) => price.code === BILEZIK_CODE)
+  ) {
+    return adjusted;
+  }
+
+  adjusted.splice(
+    hasIndex + 1,
+    0,
+    buildBilezikFromHas(adjusted[hasIndex], settings.bilezik)
+  );
+
+  return adjusted;
 }
 
 function kv(env) {

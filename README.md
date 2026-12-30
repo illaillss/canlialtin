@@ -1,8 +1,8 @@
 # Canlı Altın Fiyat Ekranı – Cloudflare Workers + Durable Objects + KV
 
 Canlı altın fiyatlarını bir WebSocket akışından alarak gösteren, yönetim paneli
-üzerinden başlık, ürün adı, has altın ofseti ve TL kâr oranı ayarlanabilen web
-uygulaması.
+üzerinden başlık, ürün adı/dipnotu, has altın ofseti, 22 Ayar Bilezik
+çarpanları ve TL kâr oranı ayarlanabilen web uygulaması.
 
 Fiyatlar sayfanın HTML'inde veya bir REST API'de **bulunmaz**. Veri, upstream
 WebSocket akışından anlık olarak push edilir:
@@ -38,6 +38,15 @@ Uygulama tamamen **Cloudflare Workers** üzerinde çalışır:
   sade kalır.
 - Yönetim panelinden ekran başlığı, kayan yazı, telefon/WhatsApp numarası,
   Instagram, X ve harita adresleri ile ürün adları düzenlenebilir.
+- **22 AYAR BİLEZİK** hesaplanan bir ürün olarak ekranda gösterilir: satış
+  fiyatı has altının son satış fiyatı × satış çarpanı (varsayılan `0.930`),
+  alış fiyatı has altının son alış fiyatı × alış çarpanı (varsayılan `0.908`)
+  şeklindedir. Masaüstünde **GRAM ALTIN** bölümünün en üstünde, mobilde
+  **HAS ALTIN** ile **ÇEYREK** arasında görünür. Çarpanlar yönetim panelinden
+  değiştirilebilir.
+- Her ürün için isteğe bağlı bir **dipnot** girilebilir (en fazla 120 karakter).
+  Girilen dipnot ürünün adının hemen altında küçük yazıyla gösterilir; boş
+  bırakılırsa dipnot satırı görünmez.
 - Yönetim panelindeki **Kayan yazı (duyuru)** alanına girilen metin, fiyat
   bölümünün üstünde hem mobilde hem masaüstünde sağdan sola, rahat okunacak
   sabit hızda ve kesintisiz olarak akar. Alan boş bırakılırsa şerit tamamen
@@ -244,8 +253,35 @@ JSON örneği:
   "x": "",
   "maps": "",
   "names": {},
+  "bilezik": {
+    "bidMultiplier": 0.908,
+    "askMultiplier": 0.93
+  },
+  "footnotes": {
+    "BILEZIK22": "İşçilik dahildir"
+  },
   "lastUpdate": "2026-12-14T18:35:36.000Z",
   "prices": [
+    {
+      "code": "BILEZIK22",
+      "category": "KUYUMCU",
+      "description": "22 Ayar Bilezik",
+      "bid": 4522.0216,
+      "ask": 4650.0744,
+      "rawBid": 4980.2,
+      "rawAsk": 5000.08,
+      "hasBidOffset": 0,
+      "hasAskOffset": 0,
+      "bidTL": 0,
+      "askTL": 0,
+      "time": "2026-12-14T16:35:35.9+03:00",
+      "change": 0.12,
+      "synthetic": true,
+      "baseBid": 4980.2,
+      "baseAsk": 5000.08,
+      "bidMultiplier": 0.908,
+      "askMultiplier": 0.93
+    },
     {
       "code": "CEYREK",
       "category": "KUYUMCU",
@@ -297,6 +333,17 @@ Giriş yaptıktan sonra:
   ekranda konum ikonlu Haritalar butonu görünür; alan boşsa bu buton gizlenir.
 - Her ürünün altındaki **Ürün başlığı** alanından o ürün için özel bir ad
   girebilirsiniz. Alanı boş bırakırsanız varsayılan Türkçe ad kullanılır.
+  Hemen altındaki **Dipnot (isteğe bağlı)** alanına yazdığınız metin (en fazla
+  120 karakter) ürün adının altında küçük yazıyla görünür; boş bırakırsanız
+  dipnot gösterilmez. Satır sonları ve fazla boşluklar tek boşluğa indirilir,
+  metin HTML olarak yorumlanmaz.
+- **22 Ayar Bilezik çarpan ayarı** kartından veya ürün satırındaki **Alış
+  çarpanı** / **Satış çarpanı** alanlarından çarpanları değiştirebilirsiniz.
+  Varsayılanlar alış için `0.908`, satış için `0.930`'dır; virgüllü giriş
+  (`0,908`) da kabul edilir. Alanlar birbiriyle senkron çalışır ve has altın
+  fiyatı/ofseti/kârı değiştiğinde önizleme anında güncellenir. `BILEZIK22`
+  satırındaki **Has alış / Has satış** değerleri, nihai has altın fiyatını
+  (ofset ve TL kâr uygulanmış hali) gösterir.
 - **Has altın (GAU/TRY)** için alış ve satış fiyatı ayarlarını ayrı ayrı
   yapabilirsiniz. `-10 / -1 / +1 / +10` düğmeleriyle veya TL değeri yazarak
   fiyatı artırıp düşürebilirsiniz.
@@ -320,9 +367,19 @@ Hesaplama sırası:
 1. Has altın için alış/satış ofseti eklenir.
 2. Ürünün alış TL kârı düşülür, satış TL kârı eklenir.
 3. Negatif fiyat oluşmaması için sonuç en az `0` olarak sınırlandırılır.
+4. `BILEZIK22` (22 Ayar Bilezik) sentetik ürünü, has altının 2. adımdan sonraki
+   nihai alış/satış fiyatı üzerinden hesaplanır:
+   - alış = nihai has alış × `bilezik.bidMultiplier`
+   - satış = nihai has satış × `bilezik.askMultiplier`
 
 Kâr uygulanmış fiyatlar `/api/prices` içinde `bid`/`ask`, ham piyasa
-fiyatları `rawBid`/`rawAsk` alanlarında döner.
+fiyatları `rawBid`/`rawAsk` alanlarında döner. `BILEZIK22` kaydında ayrıca
+`synthetic: true`, `baseBid`/`baseAsk` (esas alınan nihai has fiyatları),
+`bidMultiplier`/`askMultiplier` alanları bulunur; `rawBid`/`rawAsk` da esas
+alınan has fiyatlarını taşır. Ürün akışta `GAUTRY` kaydının hemen ardından
+gelir; ekranda masaüstünde `GRAM ALTIN` panelinin en üstüne taşınır, mobilde
+`HAS ALTIN` ile `ÇEYREK` arasındaki sırada kalır. Besleme sırası `/api/prices`
+ve CSV çıktısında da korunur.
 
 ## Durable Object ve Workers KV yapısı
 
@@ -332,7 +389,7 @@ sağlar. Depo içindeki anahtarlar:
 
 | Anahtar | İçerik |
 | --- | --- |
-| `settings` | Başlık, `announcement` (kayan yazı), `phone`, `instagram`, `x`, `maps`, has ofsetleri, ürün adları ve `margins` |
+| `settings` | Başlık, `announcement` (kayan yazı), `phone`, `instagram`, `x`, `maps`, has ofsetleri, ürün adları, `bilezik` çarpanları (`bidMultiplier`/`askMultiplier`), ürün `footnotes` dipnotları ve `margins` |
 | `rates` | Ürün bazında `bidTL` / `askTL` kâr oranları |
 
 Workers KV (`AYARLAR_KV`) aşağıdaki anahtarlar için yedek/geri dönüş ve
@@ -433,11 +490,13 @@ doğrudan açılır. Ondalık ayracı virgüldür.
    arayüzde gösterilmez, yalnızca satır vurgusunda kullanılır.
 2. `feed.js` aynı `/ws` bağlantısında iki tür mesajı ayırt eder: upstream fiyat
    dizilerini ve `{ "type": "settings", "data": ... }` ayar mesajlarını. Başlık,
-   iletişim/sosyal medya/harita adresleri, ürün adları, has ofsetleri ve TL
-   kârları ayar mesajı geldiğinde fiyatlara ve üst çubuktaki ikon butonlara
-   anında uygulanır. Sayfa açılışında bir kez `/api/settings` okunur; `/ws`
-   bağlantısı açıkken polling yapılmaz, bağlantı kopukken 30 saniyelik seyrek
-   yedek devreye girer.
+   iletişim/sosyal medya/harita adresleri, ürün adları, dipnotlar, has ofsetleri,
+   22 Ayar Bilezik çarpanları ve TL kârları ayar mesajı geldiğinde fiyatlara ve
+   üst çubuktaki ikon butonlara anında uygulanır. `BILEZIK22` satırı istemcide
+   has altının nihai fiyatından hesaplanır; ekran genişliği eşiği aşıldığında
+   panel sırası yeniden düzenlenir. Sayfa açılışında bir kez `/api/settings`
+   okunur; `/ws` bağlantısı açıkken polling yapılmaz, bağlantı kopukken 30
+   saniyelik seyrek yedek devreye girer.
 3. Worker, `/api/prices` ve CSV isteklerinde upstream WebSocket'e kısa süreli
    bir bağlantı açar; sonuç 2 saniye önbelleklenir.
 4. `/admin` ve `/api/admin/config` oturum çereziyle korunur; giriş

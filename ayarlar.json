@@ -77,5 +77,10 @@
       "askTL": 100
     }
   },
-  "names": {}
+  "names": {},
+  "bilezik": {
+    "bidMultiplier": 0.908,
+    "askMultiplier": 0.93
+  },
+  "footnotes": {}
 }

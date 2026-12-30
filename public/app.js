@@ -36,8 +36,12 @@ const CATEGORY_TITLES = {
  * Feed'deki ürün kodlarının varsayılan Türkçe adları.
  * Yönetim panelinden özel ad girilirse o ad kullanılır.
  */
+const BILEZIK_CODE = "BILEZIK22";
+const MOBILE_LAYOUT_QUERY = "(max-width: 720px)";
+
 const PRODUCT_NAMES = {
   GAUTRY: { name: "Gram Altın (GAU/TRY)", short: "GAU/TRY" },
+  BILEZIK22: { name: "22 AYAR BİLEZİK", short: "22 AYAR BİLEZİK" },
   CEYREK: { name: "Çeyrek Altın", short: "ÇEYREK" },
   YARIM: { name: "Yarım Altın", short: "YARIM" },
   TUM: { name: "Tam Altın", short: "TAM" },
@@ -65,11 +69,17 @@ let snapshot = {
   x: "",
   maps: "",
   names: {},
+  footnotes: {},
   prices: [],
 };
 let lastDateLabel = "";
 let currentTitle = "";
 let clockDigits = [];
+
+const mobileLayoutQuery =
+  typeof window.matchMedia === "function"
+    ? window.matchMedia(MOBILE_LAYOUT_QUERY)
+    : null;
 
 // ---------------------------------------------------------------------------
 // Yardımcılar
@@ -86,6 +96,17 @@ function escapeHtml(value) {
 
 function productName(code) {
   return snapshot.names?.[code] || PRODUCT_NAMES[code]?.name || code;
+}
+
+function productFootnote(code) {
+  const note = snapshot.footnotes?.[code];
+  return typeof note === "string" ? note.trim() : "";
+}
+
+function isMobileLayout() {
+  return mobileLayoutQuery
+    ? mobileLayoutQuery.matches
+    : window.innerWidth <= 720;
 }
 
 // ---------------------------------------------------------------------------
@@ -186,10 +207,23 @@ function renderPanels() {
     if (!categories.includes(item.category)) categories.push(item.category);
   }
 
+  const mobile = isMobileLayout();
+  const bilezik = prices.find((p) => p.code === BILEZIK_CODE) || null;
+  const desktopTarget =
+    bilezik && categories.includes("GRAM ALTIN") ? "GRAM ALTIN" : null;
+
   let html = "";
 
   for (const category of categories) {
-    const rows = prices.filter((p) => p.category === category);
+    let rows = prices.filter((p) => p.category === category);
+
+    // Masaüstünde 22 Ayar Bilezik, GRAM ALTIN bölümünün en üstüne taşınır.
+    // Mobilde akıştaki yeri korunur: HAS ALTIN ile ÇEYREK arasında.
+    if (!mobile && bilezik && desktopTarget) {
+      rows = rows.filter((p) => p.code !== BILEZIK_CODE);
+      if (category === desktopTarget) rows = [bilezik, ...rows];
+    }
+
     if (!rows.length) continue;
 
     const title = CATEGORY_TITLES[category] || category;
@@ -211,9 +245,13 @@ function renderPanels() {
             ${rows
               .map((p) => {
                 const flash = p.change > 0 ? "flash-up" : p.change < 0 ? "flash-down" : "";
+                const note = productFootnote(p.code);
+                const noteHtml = note
+                  ? `<span class="product-note">${escapeHtml(note)}</span>`
+                  : "";
                 return `
                   <tr class="${flash}">
-                    <td class="product">${escapeHtml(productName(p.code))}</td>
+                    <td class="product"><span class="product-name">${escapeHtml(productName(p.code))}</span>${noteHtml}</td>
                     <td class="num">${priceFmt.format(p.bid)}</td>
                     <td class="num ask">${priceFmt.format(p.ask)}</td>
                   </tr>`;
@@ -225,6 +263,15 @@ function renderPanels() {
   }
 
   els.panels.innerHTML = html;
+}
+
+if (mobileLayoutQuery) {
+  const handleLayoutChange = () => renderPanels();
+  if (typeof mobileLayoutQuery.addEventListener === "function") {
+    mobileLayoutQuery.addEventListener("change", handleLayoutChange);
+  } else if (typeof mobileLayoutQuery.addListener === "function") {
+    mobileLayoutQuery.addListener(handleLayoutChange);
+  }
 }
 
 // ---------------------------------------------------------------------------

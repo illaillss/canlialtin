@@ -27,7 +27,7 @@
               <span id="statusText">Bağlanıyor…</span>
             </span>
             <span class="sub-sep" aria-hidden="true">◆</span>
-            <span>Başlık, kayan yazı, iletişim, sosyal medya ve harita adresleri, ürün adları, has alış/satış ve TL bazlı kâr ayarları</span>
+            <span>Başlık, kayan yazı, iletişim, sosyal medya ve harita adresleri, ürün adları, dipnotlar, has alış/satış, 22 Ayar Bilezik çarpanları ve TL bazlı kâr ayarları</span>
           </p>
         </div>
       </div>
@@ -48,9 +48,9 @@
           <h2>EKRAN AYARLARI</h2>
           <p>
             Fiyat ekranı başlığını, kayan yazıyı, iletişim, sosyal medya ve
-            harita adreslerini, ürün adlarını değiştir; has altının alış ve
-            satış fiyatını birbirinden bağımsız olarak yukarı veya aşağı
-            ayarla.
+            harita adreslerini, ürün adları ve dipnotlarını değiştir; has
+            altının alış ve satış fiyatını birbirinden bağımsız olarak yukarı
+            veya aşağı ayarla; 22 Ayar Bilezik alış/satış çarpanlarını düzenle.
           </p>
         </div>
 
@@ -293,6 +293,73 @@
             <button id="hasReset" class="btn ghost small has-reset" type="button">
               Has ayarını sıfırla
             </button>
+          </div>
+
+          <div class="has-block multiplier-block">
+            <span class="field-label">22 Ayar Bilezik çarpan ayarı</span>
+
+            <div class="has-grid">
+              <div class="has-side">
+                <span class="has-side-title">Alış çarpanı</span>
+                <div class="has-controls">
+                  <span class="pct has-input multiplier-input">
+                    <input
+                      id="bilezikBidMultiplier"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="0.908"
+                      aria-label="22 Ayar Bilezik alış çarpanı"
+                    />
+                    <i>×</i>
+                  </span>
+                </div>
+              </div>
+
+              <div class="has-side">
+                <span class="has-side-title">Satış çarpanı</span>
+                <div class="has-controls">
+                  <span class="pct has-input multiplier-input">
+                    <input
+                      id="bilezikAskMultiplier"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="0.930"
+                      aria-label="22 Ayar Bilezik satış çarpanı"
+                    />
+                    <i>×</i>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="has-preview-row">
+              <p class="has-preview">
+                Alış:
+                <span id="bilezikBidBase">—</span>
+                ×
+                <span id="bilezikBidFactor">0,908</span>
+                <span class="arrow">→</span>
+                <b id="bilezikBidNew">—</b>
+              </p>
+              <p class="has-preview">
+                Satış:
+                <span id="bilezikAskBase">—</span>
+                ×
+                <span id="bilezikAskFactor">0,930</span>
+                <span class="arrow">→</span>
+                <b id="bilezikAskNew">—</b>
+              </p>
+            </div>
+
+            <p class="field-hint multiplier-hint">
+              22 Ayar Bilezik fiyatı, ekranda görünen Has Altın (GAU/TRY)
+              alış/satış fiyatının bu çarpanlarla çarpılmasıyla hesaplanır.
+              Varsayılan: alış 0,908, satış 0,930.
+            </p>
           </div>
         </div>
 

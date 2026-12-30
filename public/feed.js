@@ -17,6 +17,11 @@
     `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws`;
 
   const HAS_CODE = "GAUTRY";
+  const BILEZIK_CODE = "BILEZIK22";
+  const DEFAULT_BILEZIK_BID_MULTIPLIER = 0.908;
+  const DEFAULT_BILEZIK_ASK_MULTIPLIER = 0.93;
+  const FOOTNOTE_MAX_LENGTH = 120;
+  const MULTIPLIER_MAX = 1000;
   const SETTINGS_CHANNEL = "seyhmus-settings-v1";
   const SETTINGS_FALLBACK_MS = 30000;
 
@@ -31,6 +36,11 @@
     hasAskOffset: 0,
     margins: {},
     names: {},
+    bilezik: {
+      bidMultiplier: DEFAULT_BILEZIK_BID_MULTIPLIER,
+      askMultiplier: DEFAULT_BILEZIK_ASK_MULTIPLIER,
+    },
+    footnotes: {},
   };
 
   let settings = { ...fallbackSettings };
@@ -165,6 +175,42 @@
     return result.length <= 1000 ? result : "";
   }
 
+  function normalizeMultiplier(value, fallback) {
+    if (value === null || value === undefined) return fallback;
+    const text = String(value).trim().replace(",", ".");
+    if (!text) return fallback;
+
+    const n = Number(text);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(MULTIPLIER_MAX, Math.max(0, n));
+  }
+
+  function normalizeFootnotes(input) {
+    const footnotes = {};
+
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      return footnotes;
+    }
+
+    for (const [code, value] of Object.entries(input)) {
+      if (typeof value !== "string") continue;
+
+      const key = String(code).slice(0, 40);
+      if (!key) continue;
+
+      const footnote = value
+        .replace(/[\u0000-\u001f\u007f]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, FOOTNOTE_MAX_LENGTH)
+        .trim();
+
+      if (footnote) footnotes[key] = footnote;
+    }
+
+    return footnotes;
+  }
+
   function normalizeSettings(input) {
     const source = input && typeof input === "object" ? input : {};
 
@@ -224,6 +270,25 @@
     const x = normalizeX(source.x);
     const maps = normalizeMaps(source.maps);
 
+    const bilezikSource =
+      source.bilezik &&
+      typeof source.bilezik === "object" &&
+      !Array.isArray(source.bilezik)
+        ? source.bilezik
+        : {};
+    const bilezik = {
+      bidMultiplier: normalizeMultiplier(
+        bilezikSource.bidMultiplier,
+        DEFAULT_BILEZIK_BID_MULTIPLIER
+      ),
+      askMultiplier: normalizeMultiplier(
+        bilezikSource.askMultiplier,
+        DEFAULT_BILEZIK_ASK_MULTIPLIER
+      ),
+    };
+
+    const footnotes = normalizeFootnotes(source.footnotes);
+
     return {
       title,
       announcement,
@@ -235,11 +300,13 @@
       hasAskOffset,
       margins,
       names,
+      bilezik,
+      footnotes,
     };
   }
 
   function applySettings(list) {
-    return list.map((price) => {
+    const adjusted = list.map((price) => {
       const hasBidAdjustment =
         price.code === HAS_CODE ? settings.hasBidOffset : 0;
       const hasAskAdjustment =
@@ -271,6 +338,49 @@
         askTL: margin.askTL,
       };
     });
+
+    const hasIndex = adjusted.findIndex((price) => price.code === HAS_CODE);
+    if (
+      hasIndex === -1 ||
+      adjusted.some((price) => price.code === BILEZIK_CODE)
+    ) {
+      return adjusted;
+    }
+
+    const hasPrice = adjusted[hasIndex];
+    const bidMultiplier = normalizeMultiplier(
+      settings.bilezik?.bidMultiplier,
+      DEFAULT_BILEZIK_BID_MULTIPLIER
+    );
+    const askMultiplier = normalizeMultiplier(
+      settings.bilezik?.askMultiplier,
+      DEFAULT_BILEZIK_ASK_MULTIPLIER
+    );
+    const bid = Math.max(0, hasPrice.bid * bidMultiplier);
+    const ask = Math.max(0, hasPrice.ask * askMultiplier);
+
+    adjusted.splice(hasIndex + 1, 0, {
+      code: BILEZIK_CODE,
+      category: hasPrice.category || "KUYUMCU",
+      description: "22 Ayar Bilezik",
+      bid: Number(bid.toFixed(4)),
+      ask: Number(ask.toFixed(4)),
+      rawBid: hasPrice.bid,
+      rawAsk: hasPrice.ask,
+      hasBidOffset: 0,
+      hasAskOffset: 0,
+      bidTL: 0,
+      askTL: 0,
+      time: hasPrice.time ?? null,
+      change: Number(hasPrice.change) || 0,
+      synthetic: true,
+      baseBid: hasPrice.bid,
+      baseAsk: hasPrice.ask,
+      bidMultiplier,
+      askMultiplier,
+    });
+
+    return adjusted;
   }
 
   function snapshot() {
@@ -283,6 +393,7 @@
       x: settings.x,
       maps: settings.maps,
       names: settings.names,
+      footnotes: settings.footnotes,
       lastUpdate,
       prices: applySettings(rawPrices),
     };
