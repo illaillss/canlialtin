@@ -110,6 +110,70 @@ function isMobileLayout() {
 }
 
 // ---------------------------------------------------------------------------
+// Mobil ekranı görünür alana tam sığdır
+// ---------------------------------------------------------------------------
+//
+// Mobilde fiyat panelleri, duyuru ve dipnotlar eklenince içerik bazı ekran
+// yüksekliklerinde görünür alanı birkaç piksel aşabiliyor. İçerik yüksekliği
+// görünür alandan büyükse yalnızca o kadar küçültülür; sığdığında ölçek 1'de
+// kalır. Ölçek body üzerindeki CSS zoom ile uygulanır, böylece genişlik ekranı
+// tamamen doldurmaya devam eder.
+
+const MOBILE_FIT_BOTTOM_GAP = 1;
+const MOBILE_FIT_MIN_SCALE = 0.01;
+
+function clearMobileFit() {
+  document.body.style.removeProperty("--mobile-fit-scale");
+}
+
+function fitMobileScreen() {
+  if (!isMobileLayout()) {
+    clearMobileFit();
+    return;
+  }
+
+  const panels = els.panels;
+  const viewport = window.visualViewport;
+  const viewportHeight =
+    viewport && Math.abs((viewport.scale || 1) - 1) < 0.01
+      ? viewport.height
+      : window.innerHeight;
+
+  if (!panels || !(viewportHeight > 0)) {
+    clearMobileFit();
+    return;
+  }
+
+  // Mobil ekran her zaman en üstten ve kaydırma olmadan görünür.
+  if (window.scrollY) window.scrollTo(0, 0);
+
+  // Doğal yüksekliği ölçmek için önce önceki ölçeği kaldır.
+  clearMobileFit();
+
+  const naturalBottom = panels.getBoundingClientRect().bottom;
+  if (!(naturalBottom > 0) || naturalBottom <= viewportHeight) {
+    return;
+  }
+
+  const targetHeight = Math.max(1, viewportHeight - MOBILE_FIT_BOTTOM_GAP);
+  let scale = Math.floor((targetHeight / naturalBottom) * 10000) / 10000;
+  scale = Math.max(MOBILE_FIT_MIN_SCALE, Math.min(1, scale));
+  document.body.style.setProperty("--mobile-fit-scale", String(scale));
+
+  // Alt piksel yuvarlamalarına karşı ölçeği son bir kez doğrula.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const fittedBottom = panels.getBoundingClientRect().bottom;
+    if (fittedBottom <= viewportHeight - 0.5) break;
+
+    const nextScale =
+      Math.floor(((scale * targetHeight) / fittedBottom) * 10000) / 10000;
+    if (!(nextScale >= MOBILE_FIT_MIN_SCALE) || nextScale >= scale) break;
+    scale = nextScale;
+    document.body.style.setProperty("--mobile-fit-scale", String(scale));
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Saat ve tarih
 // ---------------------------------------------------------------------------
 
@@ -266,7 +330,10 @@ function renderPanels() {
 }
 
 if (mobileLayoutQuery) {
-  const handleLayoutChange = () => renderPanels();
+  const handleLayoutChange = () => {
+    renderPanels();
+    fitMobileScreen();
+  };
   if (typeof mobileLayoutQuery.addEventListener === "function") {
     mobileLayoutQuery.addEventListener("change", handleLayoutChange);
   } else if (typeof mobileLayoutQuery.addListener === "function") {
@@ -375,16 +442,21 @@ function renderAnnouncement() {
 }
 
 window.addEventListener("resize", () => {
+  fitMobileScreen();
   if (!currentAnnouncement) return;
   clearTimeout(announcementResizeTimer);
   announcementResizeTimer = setTimeout(layoutAnnouncement, 120);
 });
 
+window.visualViewport?.addEventListener("resize", fitMobileScreen);
+
 if (document.fonts) {
   document.fonts.ready.then(() => {
     if (currentAnnouncement) layoutAnnouncement();
+    fitMobileScreen();
   });
   document.fonts.addEventListener?.("loadingdone", () => {
+    fitMobileScreen();
     if (!currentAnnouncement) return;
     clearTimeout(announcementResizeTimer);
     announcementResizeTimer = setTimeout(layoutAnnouncement, 80);
@@ -457,6 +529,7 @@ function render() {
   renderStatus();
   renderContactActions();
   renderPanels();
+  fitMobileScreen();
 }
 
 // ---------------------------------------------------------------------------
